@@ -83,6 +83,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $project[$key] = $value;
         }
     }
+
+    $project['returned_to_department'] =
+        isset($_POST['returned_to_department']) ? 1 : 0;
 }
 
 $adminName = editEscape($_SESSION['admin_name'] ?? 'Admin');
@@ -103,10 +106,25 @@ $fields = [
     'fiscal_year',
     'completion_percentage',
     'location',
+    'state_region',
+    'district',
+    'township',
+    'town',
+    'village',
     'longitude',
     'latitude',
     'remarks',
     'project_status',
+    'foundation_type',
+    'project_width',
+    'project_length',
+    'project_height',
+    'floor_height',
+    'room_layout',
+    'awarding_ministry',
+    'awarding_department',
+    'start_date',
+    'end_date',
     'approval_order',
     'estimated_cost_millions',
     'work_value',
@@ -114,12 +132,18 @@ $fields = [
     'fund_type',
     'tender_system',
     'compliance_checked',
+    'proposed_fund',
+    'approved_amount_millions',
+    'funding_organization',
+    'fund_title',
+    'returned_to_department',
     'developer_type',
     'developer_name',
     'pic_name',
     'pic_position',
     'pic_address',
-    'pic_phone'
+    'pic_phone',
+    'pic_email'
 ];
 
 foreach ($fields as $field) {
@@ -406,6 +430,83 @@ foreach ($fields as $field) {
                                 value="<?= editEscape($project['completion_percentage']) ?>">
                         </div>
 
+                        <div class="edit-field">
+                            <label>အုပ်မြစ်အမျိုးအစား</label>
+                            <input name="foundation_type"
+                                value="<?= editEscape($project['foundation_type']) ?>">
+                        </div>
+
+                        <div class="edit-field">
+                            <label>အနံ</label>
+                            <input type="number" min="0" step="0.01"
+                                name="project_width"
+                                value="<?= editEscape($project['project_width']) ?>">
+                        </div>
+
+                        <div class="edit-field">
+                            <label>အလျား</label>
+                            <input type="number" min="0" step="0.01"
+                                name="project_length"
+                                value="<?= editEscape($project['project_length']) ?>">
+                        </div>
+
+                        <div class="edit-field">
+                            <label>အမြင့်</label>
+                            <input type="number" min="0" step="0.01"
+                                name="project_height"
+                                value="<?= editEscape($project['project_height']) ?>">
+                        </div>
+
+                        <div class="edit-field">
+                            <label>အထပ်အမြင့်</label>
+                            <input type="number" min="0" step="0.01"
+                                name="floor_height"
+                                value="<?= editEscape($project['floor_height']) ?>">
+                        </div>
+
+                        <div class="edit-field">
+                            <label>အခန်းဖွဲ့စည်းပုံ</label>
+                            <input name="room_layout"
+                                value="<?= editEscape($project['room_layout']) ?>">
+                        </div>
+
+                        <div class="edit-field">
+                            <label>လုပ်ငန်းအပ်နှံသည့်ဝန်ကြီးဌာန</label>
+                            <select name="awarding_ministry">
+                                <option value="">ရွေးချယ်ပါ</option>
+                                <?php foreach ([
+                                    'ဆောက်လုပ်ရေးဝန်ကြီးဌာန',
+                                    'ပညာရေးဝန်ကြီးဌာန',
+                                    'ကျန်းမာရေးဝန်ကြီးဌာန',
+                                    'လျှပ်စစ်စွမ်းအားဝန်ကြီးဌာန',
+                                    'အခြား'
+                                ] as $option): ?>
+                                    <option value="<?= editEscape($option) ?>"
+                                        <?= $project['awarding_ministry'] === $option ? 'selected' : '' ?>>
+                                        <?= editEscape($option) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+
+                        <div class="edit-field">
+                            <label>လုပ်ငန်းအပ်နှံသည့်ဦးစီးဌာန</label>
+                            <input name="awarding_department"
+                                value="<?= editEscape($project['awarding_department']) ?>">
+                        </div>
+
+                        <div class="edit-field">
+                            <label>လုပ်ငန်းစတင်သည့်နေ့</label>
+                            <input type="date" name="start_date"
+                                value="<?= editEscape($project['start_date']) ?>">
+                        </div>
+
+                        <div class="edit-field">
+                            <label>လုပ်ငန်းပြီးဆုံးသည့်နေ့</label>
+                            <input type="date" name="end_date"
+                                value="<?= editEscape($project['end_date']) ?>">
+                        </div>
+
                     </div>
 
                 </section>
@@ -419,6 +520,59 @@ foreach ($fields as $field) {
                         <div class="edit-field full">
                             <label>လုပ်ငန်းတည်နေရာ</label>
                             <textarea name="location" required><?= editEscape($project['location']) ?></textarea>
+                        </div>
+
+                        <div class="edit-field">
+                            <label>ပြည်နယ်/တိုင်း</label>
+                            <select name="state_region">
+                                <option value="">ရွေးချယ်ပါ</option>
+                                <?php foreach ([
+                                    'ကချင်ပြည်နယ်',
+                                    'ကယားပြည်နယ်',
+                                    'ကရင်ပြည်နယ်',
+                                    'ချင်းပြည်နယ်',
+                                    'မွန်ပြည်နယ်',
+                                    'ရခိုင်ပြည်နယ်',
+                                    'ရှမ်းပြည်နယ်',
+                                    'စစ်ကိုင်းတိုင်းဒေသကြီး',
+                                    'တနင်္သာရီတိုင်းဒေသကြီး',
+                                    'ပဲခူးတိုင်းဒေသကြီး',
+                                    'မကွေးတိုင်းဒေသကြီး',
+                                    'မန္တလေးတိုင်းဒေသကြီး',
+                                    'ရန်ကုန်တိုင်းဒေသကြီး',
+                                    'ဧရာဝတီတိုင်းဒေသကြီး',
+                                    'နေပြည်တော်ပြည်ထောင်စုနယ်မြေ'
+                                ] as $option): ?>
+                                    <option value="<?= editEscape($option) ?>"
+                                        <?= $project['state_region'] === $option ? 'selected' : '' ?>>
+                                        <?= editEscape($option) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+
+                        <div class="edit-field">
+                            <label>ခရိုင်</label>
+                            <input name="district"
+                                value="<?= editEscape($project['district']) ?>">
+                        </div>
+
+                        <div class="edit-field">
+                            <label>မြို့နယ်</label>
+                            <input name="township"
+                                value="<?= editEscape($project['township']) ?>">
+                        </div>
+
+                        <div class="edit-field">
+                            <label>မြို့</label>
+                            <input name="town"
+                                value="<?= editEscape($project['town']) ?>">
+                        </div>
+
+                        <div class="edit-field">
+                            <label>ကျေးရွာ</label>
+                            <input name="village"
+                                value="<?= editEscape($project['village']) ?>">
                         </div>
 
                         <div class="edit-field">
@@ -495,6 +649,53 @@ foreach ($fields as $field) {
                             </label>
                         </div>
 
+                        <div class="edit-field">
+                            <label>အဆိုပြုရန်ပုံငွေ</label>
+                            <input type="number" min="0" step="0.01"
+                                name="proposed_fund"
+                                value="<?= editEscape($project['proposed_fund']) ?>">
+                        </div>
+
+                        <div class="edit-field">
+                            <label>ခွင့်ပြုငွေ (ကျပ်သန်း)</label>
+                            <input type="number" min="0" step="0.01"
+                                name="approved_amount_millions"
+                                value="<?= editEscape($project['approved_amount_millions']) ?>">
+                        </div>
+
+                        <div class="edit-field">
+                            <label>ဘဏ္ဍာငွေရယူသည့်အဖွဲ့အစည်း</label>
+                            <input name="funding_organization"
+                                value="<?= editEscape($project['funding_organization']) ?>">
+                        </div>
+
+                        <div class="edit-field">
+                            <label>ရန်ပုံငွေခေါင်းစဉ်</label>
+                            <select name="fund_title">
+                                <option value="">ရွေးချယ်ပါ</option>
+                                <?php foreach ([
+                                    'နိုင်ငံတော်ဘတ်ဂျက်',
+                                    'ပြည်ထောင်စုရန်ပုံငွေ',
+                                    'တိုင်းဒေသကြီးရန်ပုံငွေ',
+                                    'အခြား'
+                                ] as $option): ?>
+                                    <option value="<?= editEscape($option) ?>"
+                                        <?= $project['fund_title'] === $option ? 'selected' : '' ?>>
+                                        <?= editEscape($option) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+
+                        <div class="edit-field full">
+                            <label>
+                                <input type="checkbox" name="returned_to_department"
+                                    value="1"
+                                    <?= (int)$project['returned_to_department'] === 1 ? 'checked' : '' ?>>
+                                သက်ဆိုင်ရာသို့လုပ်ငန်းပြန်အပ်သည်
+                            </label>
+                        </div>
+
                     </div>
 
                 </section>
@@ -538,6 +739,12 @@ foreach ($fields as $field) {
                             <label>ဖုန်းနံပါတ်</label>
                             <input name="pic_phone"
                                 value="<?= editEscape($project['pic_phone']) ?>">
+                        </div>
+
+                        <div class="edit-field">
+                            <label>တာဝန်ခံအီးမေး</label>
+                            <input type="email" name="pic_email"
+                                value="<?= editEscape($project['pic_email']) ?>">
                         </div>
 
                     </div>

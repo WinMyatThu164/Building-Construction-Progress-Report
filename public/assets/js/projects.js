@@ -27,11 +27,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const totalSteps = panels.length;
 
     function showStep(stepNumber) {
+        if (stepNumber < 1 || stepNumber > totalSteps) return;
+
         currentStep = stepNumber;
 
         panels.forEach((panel) => {
             const panelStep = Number(panel.dataset.panel);
-            panel.hidden = panelStep !== currentStep;
+            const isCurrent = panelStep === currentStep;
+            panel.hidden = !isCurrent;
+            panel.classList.toggle('active', isCurrent);
         });
 
         steps.forEach((step) => {
@@ -45,6 +49,10 @@ document.addEventListener('DOMContentLoaded', () => {
             step.classList.toggle(
                 'completed',
                 stepNumberValue < currentStep
+            );
+            step.setAttribute(
+                'aria-selected',
+                String(stepNumberValue === currentStep)
             );
         });
 
@@ -103,9 +111,13 @@ document.addEventListener('DOMContentLoaded', () => {
     steps.forEach((step) => {
         step.addEventListener('click', () => {
             const targetStep = Number(step.dataset.step);
+            showStep(targetStep);
+        });
 
-            if (targetStep < currentStep) {
-                showStep(targetStep);
+        step.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                showStep(Number(step.dataset.step));
             }
         });
     });

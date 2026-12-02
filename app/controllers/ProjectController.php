@@ -61,6 +61,54 @@ class ProjectController
     }
 
     /**
+     * Update only a project's budget information.
+     */
+    public function updateBudget(int $id, array $data): bool
+    {
+        if ($id <= 0) {
+            throw new InvalidArgumentException('Invalid project ID.');
+        }
+
+        $existing = $this->find($id);
+
+        if ($existing === null) {
+            throw new InvalidArgumentException('Project not found.');
+        }
+
+        if (!array_key_exists('returned_to_department', $data)) {
+            $data['returned_to_department'] = 0;
+        }
+
+        $budget = $this->normalizeBudget(array_replace($existing, $data));
+        $this->validateBudget($budget, false);
+
+        return $this->projectModel->updateBudget($id, $budget);
+    }
+
+    /**
+     * Update only a project's developer information.
+     */
+    public function updateDeveloper(int $id, array $data): bool
+    {
+        if ($id <= 0) {
+            throw new InvalidArgumentException('Invalid project ID.');
+        }
+
+        $existing = $this->find($id);
+
+        if ($existing === null) {
+            throw new InvalidArgumentException('Project not found.');
+        }
+
+        $developer = $this->normalizeDeveloper(
+            array_replace($existing, $data)
+        );
+        $this->validateDeveloper($developer);
+
+        return $this->projectModel->updateDeveloper($id, $developer);
+    }
+
+    /**
      * Delete project.
      */
     public function delete(int $id): bool
@@ -94,6 +142,34 @@ class ProjectController
             return $value === '' ? null : $value;
         };
 
+        $numericOrNull = static function ($value, string $field): ?float {
+            $value = trim((string) ($value ?? ''));
+
+            if ($value === '') {
+                return null;
+            }
+
+            if (!is_numeric($value)) {
+                throw new InvalidArgumentException(
+                    $field . ' must be a number.'
+                );
+            }
+
+            return (float) $value;
+        };
+
+        $locationParts = [];
+
+        foreach (['state_region', 'district', 'township', 'town', 'village'] as $field) {
+            $value = trim((string) ($data[$field] ?? ''));
+
+            if ($value !== '') {
+                $locationParts[] = $value;
+            }
+        }
+
+        $structuredLocation = implode(', ', $locationParts);
+
         return [
             'project_code' => trim((string) ($data['project_code'] ?? '')),
             'project_name' => trim((string) ($data['project_name'] ?? '')),
@@ -115,12 +191,45 @@ class ProjectController
 
             'ministry_org' => trim((string) ($data['ministry_org'] ?? '')),
             'executing_body' => $nullable($data['executing_body'] ?? null),
+            'state_region' => $nullable($data['state_region'] ?? null),
+            'district' => $nullable($data['district'] ?? null),
+            'township' => $nullable($data['township'] ?? null),
+            'town' => $nullable($data['town'] ?? null),
+            'village' => $nullable($data['village'] ?? null),
+            'foundation_type' => $nullable($data['foundation_type'] ?? null),
+            'project_width' => $numericOrNull(
+                $data['project_width'] ?? null,
+                'Project width'
+            ),
+            'project_length' => $numericOrNull(
+                $data['project_length'] ?? null,
+                'Project length'
+            ),
+            'project_height' => $numericOrNull(
+                $data['project_height'] ?? null,
+                'Project height'
+            ),
+            'floor_height' => $numericOrNull(
+                $data['floor_height'] ?? null,
+                'Floor height'
+            ),
+            'room_layout' => $nullable($data['room_layout'] ?? null),
+            'awarding_ministry' => $nullable(
+                $data['awarding_ministry'] ?? null
+            ),
+            'awarding_department' => $nullable(
+                $data['awarding_department'] ?? null
+            ),
             'fiscal_year' => trim((string) ($data['fiscal_year'] ?? '')),
+            'start_date' => $nullable($data['start_date'] ?? null),
+            'end_date' => $nullable($data['end_date'] ?? null),
 
             'completion_percentage' =>
                 (float) ($data['completion_percentage'] ?? 0),
 
-            'location' => trim((string) ($data['location'] ?? '')),
+            'location' => $structuredLocation !== ''
+                ? $structuredLocation
+                : trim((string) ($data['location'] ?? '')),
 
             'longitude' => ($data['longitude'] ?? '') === ''
                 ? null
@@ -142,16 +251,54 @@ class ProjectController
      */
     private function normalizeBudget(array $data): array
     {
+        $numericOrNull = static function ($value, string $field): ?float {
+            $value = trim((string) ($value ?? ''));
+
+            if ($value === '') {
+                return null;
+            }
+
+            if (!is_numeric($value)) {
+                throw new InvalidArgumentException(
+                    $field . ' must be a number.'
+                );
+            }
+
+            return (float) $value;
+        };
+
         return [
             'approval_order' => trim(
                 (string) ($data['approval_order'] ?? '')
             ) ?: null,
 
-            'estimated_cost_millions' =>
-                (float) ($data['estimated_cost_millions'] ?? 0),
+            'estimated_cost_millions' => $numericOrNull(
+                $data['estimated_cost_millions'] ?? null,
+                'Estimated cost'
+            ) ?? 0,
 
-            'work_value' =>
-                (float) ($data['work_value'] ?? 0),
+            'work_value' => $numericOrNull(
+                $data['work_value'] ?? null,
+                'Project value'
+            ) ?? 0,
+
+            'proposed_fund' => $numericOrNull(
+                $data['proposed_fund'] ?? null,
+                'Proposed fund'
+            ),
+
+            'approved_amount_millions' => $numericOrNull(
+                $data['approved_amount_millions'] ?? null,
+                'Approved amount'
+            ),
+
+            'funding_organization' => trim(
+                (string) ($data['funding_organization'] ?? '')
+            ) ?: null,
+
+            'fund_title' => trim(
+                (string) ($data['fund_title'] ?? '')
+            ) ?: null,
 
             'budget_type' =>
                 trim((string) ($data['budget_type'] ?? '')),
@@ -164,6 +311,9 @@ class ProjectController
 
             'compliance_checked' =>
                 !empty($data['compliance_checked']) ? 1 : 0,
+
+            'returned_to_department' =>
+                !empty($data['returned_to_department']) ? 1 : 0,
         ];
     }
 
@@ -188,6 +338,7 @@ class ProjectController
             'pic_position' => $nullable($data['pic_position'] ?? null),
             'pic_address' => $nullable($data['pic_address'] ?? null),
             'pic_phone' => $nullable($data['pic_phone'] ?? null),
+            'pic_email' => $nullable($data['pic_email'] ?? null),
         ];
     }
 
@@ -273,6 +424,47 @@ class ProjectController
             );
         }
 
+        foreach ([
+            'project_width' => 'Project width',
+            'project_length' => 'Project length',
+            'project_height' => 'Project height',
+            'floor_height' => 'Floor height',
+        ] as $field => $label) {
+            if ($project[$field] !== null && $project[$field] < 0) {
+                throw new InvalidArgumentException(
+                    $label . ' cannot be negative.'
+                );
+            }
+        }
+
+        foreach (['start_date', 'end_date'] as $field) {
+            if ($project[$field] === null) {
+                continue;
+            }
+
+            $date = DateTimeImmutable::createFromFormat(
+                '!Y-m-d',
+                $project[$field]
+            );
+
+            if (!$date || $date->format('Y-m-d') !== $project[$field]) {
+                throw new InvalidArgumentException(
+                    ucfirst(str_replace('_', ' ', $field)) .
+                    ' must be a valid date.'
+                );
+            }
+        }
+
+        if (
+            $project['start_date'] !== null &&
+            $project['end_date'] !== null &&
+            $project['start_date'] > $project['end_date']
+        ) {
+            throw new InvalidArgumentException(
+                'Project start date must not be after its end date.'
+            );
+        }
+
         $allowedStatuses = [
             'planned',
             'ongoing',
@@ -299,11 +491,23 @@ class ProjectController
         array $budget,
         array $developer
     ): void {
+        $this->validateBudget($budget);
+        $this->validateDeveloper($developer);
+    }
+
+    private function validateBudget(
+        array $budget,
+        bool $requireTenderSystem = true
+    ): void
+    {
         $requiredBudgetFields = [
             'budget_type' => 'Budget type',
             'fund_type' => 'Fund type',
-            'tender_system' => 'Tender system',
         ];
+
+        if ($requireTenderSystem) {
+            $requiredBudgetFields['tender_system'] = 'Tender system';
+        }
 
         foreach ($requiredBudgetFields as $field => $label) {
             if ($budget[$field] === '') {
@@ -325,6 +529,18 @@ class ProjectController
             );
         }
 
+        foreach (['proposed_fund', 'approved_amount_millions'] as $field) {
+            if ($budget[$field] !== null && $budget[$field] < 0) {
+                throw new InvalidArgumentException(
+                    ucfirst(str_replace('_', ' ', $field)) .
+                    ' cannot be negative.'
+                );
+            }
+        }
+    }
+
+    private function validateDeveloper(array $developer): void
+    {
         if ($developer['developer_type'] === '') {
             throw new InvalidArgumentException(
                 'Developer type is required.'
@@ -349,6 +565,15 @@ class ProjectController
         ) {
             throw new InvalidArgumentException(
                 'PIC phone must not exceed 30 characters.'
+            );
+        }
+
+        if (
+            $developer['pic_email'] !== null &&
+            filter_var($developer['pic_email'], FILTER_VALIDATE_EMAIL) === false
+        ) {
+            throw new InvalidArgumentException(
+                'Contact email is invalid.'
             );
         }
     }

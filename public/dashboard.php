@@ -30,7 +30,7 @@ try {
 
     $pendingReviews = (int) $pdo->query(
         "SELECT COUNT(*) FROM projects
-         WHERE workflow_status IN ('pending_review', 'under_review')"
+         WHERE workflow_status = 'make_decision'"
     )->fetchColumn();
 
     $stmt = $pdo->query(

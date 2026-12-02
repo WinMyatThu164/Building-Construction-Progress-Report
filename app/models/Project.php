@@ -37,7 +37,22 @@ class Project
                     building_style,
                     ministry_org,
                     executing_body,
+                    state_region,
+                    district,
+                    township,
+                    town,
+                    village,
+                    foundation_type,
+                    project_width,
+                    project_length,
+                    project_height,
+                    floor_height,
+                    room_layout,
+                    awarding_ministry,
+                    awarding_department,
                     fiscal_year,
+                    start_date,
+                    end_date,
                     completion_percentage,
                     location,
                     longitude,
@@ -59,7 +74,22 @@ class Project
                     :building_style,
                     :ministry_org,
                     :executing_body,
+                    :state_region,
+                    :district,
+                    :township,
+                    :town,
+                    :village,
+                    :foundation_type,
+                    :project_width,
+                    :project_length,
+                    :project_height,
+                    :floor_height,
+                    :room_layout,
+                    :awarding_ministry,
+                    :awarding_department,
                     :fiscal_year,
+                    :start_date,
+                    :end_date,
                     :completion_percentage,
                     :location,
                     :longitude,
@@ -86,7 +116,22 @@ class Project
                 'building_style' => $project['building_style'],
                 'ministry_org' => $project['ministry_org'],
                 'executing_body' => $project['executing_body'],
+                'state_region' => $project['state_region'],
+                'district' => $project['district'],
+                'township' => $project['township'],
+                'town' => $project['town'],
+                'village' => $project['village'],
+                'foundation_type' => $project['foundation_type'],
+                'project_width' => $project['project_width'],
+                'project_length' => $project['project_length'],
+                'project_height' => $project['project_height'],
+                'floor_height' => $project['floor_height'],
+                'room_layout' => $project['room_layout'],
+                'awarding_ministry' => $project['awarding_ministry'],
+                'awarding_department' => $project['awarding_department'],
                 'fiscal_year' => $project['fiscal_year'],
+                'start_date' => $project['start_date'],
+                'end_date' => $project['end_date'],
                 'completion_percentage' => $project['completion_percentage'],
                 'location' => $project['location'],
                 'longitude' => $project['longitude'],
@@ -109,19 +154,29 @@ class Project
                     approval_order,
                     estimated_cost_millions,
                     work_value,
+                    proposed_fund,
+                    approved_amount_millions,
+                    funding_organization,
+                    fund_title,
                     budget_type,
                     fund_type,
                     tender_system,
-                    compliance_checked
+                    compliance_checked,
+                    returned_to_department
                 ) VALUES (
                     :project_id,
                     :approval_order,
                     :estimated_cost_millions,
                     :work_value,
+                    :proposed_fund,
+                    :approved_amount_millions,
+                    :funding_organization,
+                    :fund_title,
                     :budget_type,
                     :fund_type,
                     :tender_system,
-                    :compliance_checked
+                    :compliance_checked,
+                    :returned_to_department
                 )
             ";
 
@@ -132,10 +187,15 @@ class Project
                 'approval_order' => $budget['approval_order'],
                 'estimated_cost_millions' => $budget['estimated_cost_millions'],
                 'work_value' => $budget['work_value'],
+                'proposed_fund' => $budget['proposed_fund'],
+                'approved_amount_millions' => $budget['approved_amount_millions'],
+                'funding_organization' => $budget['funding_organization'],
+                'fund_title' => $budget['fund_title'],
                 'budget_type' => $budget['budget_type'],
                 'fund_type' => $budget['fund_type'],
                 'tender_system' => $budget['tender_system'],
-                'compliance_checked' => $budget['compliance_checked']
+                'compliance_checked' => $budget['compliance_checked'],
+                'returned_to_department' => $budget['returned_to_department']
             ]);
 
             // Save Developer
@@ -147,7 +207,8 @@ class Project
                     pic_name,
                     pic_position,
                     pic_address,
-                    pic_phone
+                    pic_phone,
+                    pic_email
                 ) VALUES (
                     :project_id,
                     :developer_type,
@@ -155,7 +216,8 @@ class Project
                     :pic_name,
                     :pic_position,
                     :pic_address,
-                    :pic_phone
+                    :pic_phone,
+                    :pic_email
                 )
             ";
 
@@ -168,7 +230,8 @@ class Project
                 'pic_name' => $developer['pic_name'],
                 'pic_position' => $developer['pic_position'],
                 'pic_address' => $developer['pic_address'],
-                'pic_phone' => $developer['pic_phone']
+                'pic_phone' => $developer['pic_phone'],
+                'pic_email' => $developer['pic_email']
             ]);
 
             $this->db->commit();
@@ -276,6 +339,164 @@ class Project
         return (int) $stmt->fetchColumn();
     }
 
+    public function getBudgetProjects(
+        string $search = '',
+        int $limit = 10,
+        int $offset = 0
+    ): array {
+        return $this->getInformationProjects(
+            'budget',
+            $search,
+            $limit,
+            $offset
+        );
+    }
+
+    public function countBudgetProjects(string $search = ''): int
+    {
+        return $this->countInformationProjects('budget', $search);
+    }
+
+    public function getDeveloperProjects(
+        string $search = '',
+        int $limit = 10,
+        int $offset = 0
+    ): array {
+        return $this->getInformationProjects(
+            'developer',
+            $search,
+            $limit,
+            $offset
+        );
+    }
+
+    public function countDeveloperProjects(string $search = ''): int
+    {
+        return $this->countInformationProjects('developer', $search);
+    }
+
+    private function getInformationProjects(
+        string $section,
+        string $search,
+        int $limit,
+        int $offset
+    ): array {
+        $limit = max(1, min($limit, 100));
+        $offset = max(0, $offset);
+
+        if ($section === 'budget') {
+            $fields = '
+                b.proposed_fund,
+                b.approved_amount_millions,
+                b.work_value,
+                b.fund_type,
+                b.budget_type,
+                b.fund_title,
+                b.returned_to_department
+            ';
+            $table = 'project_budgets';
+            $searchField = 'b.funding_organization';
+        } elseif ($section === 'developer') {
+            $fields = '
+                d.developer_type,
+                d.developer_name,
+                d.pic_name,
+                d.pic_phone,
+                d.pic_email
+            ';
+            $table = 'project_developers';
+            $searchField = 'd.developer_name';
+        } else {
+            throw new InvalidArgumentException('Invalid project information section.');
+        }
+
+        $sql = "
+            SELECT
+                p.id,
+                p.project_code,
+                p.project_name,
+                p.fiscal_year,
+                {$fields}
+            FROM projects p
+            INNER JOIN {$table} " . ($section === 'budget' ? 'b' : 'd') . "
+                ON " . ($section === 'budget' ? 'b' : 'd') . ".project_id = p.id
+        ";
+
+        if ($search !== '') {
+            $sql .= "
+                WHERE p.project_code LIKE :code_search
+                    OR p.project_name LIKE :name_search
+                    OR {$searchField} LIKE :related_search
+            ";
+        }
+
+        $sql .= "
+            ORDER BY p.created_at DESC, p.id DESC
+            LIMIT :limit OFFSET :offset
+        ";
+
+        $stmt = $this->db->prepare($sql);
+
+        if ($search !== '') {
+            $searchTerm = '%' . $search . '%';
+            $stmt->bindValue(':code_search', $searchTerm, PDO::PARAM_STR);
+            $stmt->bindValue(':name_search', $searchTerm, PDO::PARAM_STR);
+            $stmt->bindValue(':related_search', $searchTerm, PDO::PARAM_STR);
+        }
+
+        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    private function countInformationProjects(
+        string $section,
+        string $search
+    ): int {
+        if ($section === 'budget') {
+            $table = 'project_budgets';
+            $alias = 'b';
+            $searchField = 'b.funding_organization';
+        } elseif ($section === 'developer') {
+            $table = 'project_developers';
+            $alias = 'd';
+            $searchField = 'd.developer_name';
+        } else {
+            throw new InvalidArgumentException('Invalid project information section.');
+        }
+
+        $sql = "
+            SELECT COUNT(*)
+            FROM projects p
+            INNER JOIN {$table} {$alias}
+                ON {$alias}.project_id = p.id
+        ";
+
+        if ($search !== '') {
+            $sql .= "
+                WHERE p.project_code LIKE :code_search
+                    OR p.project_name LIKE :name_search
+                    OR {$searchField} LIKE :related_search
+            ";
+        }
+
+        $stmt = $this->db->prepare($sql);
+        if ($search !== '') {
+            $searchTerm = '%' . $search . '%';
+            $stmt->execute([
+                'code_search' => $searchTerm,
+                'name_search' => $searchTerm,
+                'related_search' => $searchTerm,
+            ]);
+        } else {
+            $stmt->execute();
+        }
+
+        return (int) $stmt->fetchColumn();
+    }
+
     /**
      * Find Project Details
      */
@@ -289,10 +510,15 @@ class Project
                 b.approval_order,
                 b.estimated_cost_millions,
                 b.work_value,
+                b.proposed_fund,
+                b.approved_amount_millions,
+                b.funding_organization,
+                b.fund_title,
                 b.budget_type,
                 b.fund_type,
                 b.tender_system,
                 b.compliance_checked,
+                b.returned_to_department,
 
                 d.id AS developer_id,
                 d.developer_type,
@@ -300,7 +526,8 @@ class Project
                 d.pic_name,
                 d.pic_position,
                 d.pic_address,
-                d.pic_phone
+                d.pic_phone,
+                d.pic_email
 
             FROM projects p
 
@@ -351,7 +578,22 @@ class Project
                     building_style = :building_style,
                     ministry_org = :ministry_org,
                     executing_body = :executing_body,
+                    state_region = :state_region,
+                    district = :district,
+                    township = :township,
+                    town = :town,
+                    village = :village,
+                    foundation_type = :foundation_type,
+                    project_width = :project_width,
+                    project_length = :project_length,
+                    project_height = :project_height,
+                    floor_height = :floor_height,
+                    room_layout = :room_layout,
+                    awarding_ministry = :awarding_ministry,
+                    awarding_department = :awarding_department,
                     fiscal_year = :fiscal_year,
+                    start_date = :start_date,
+                    end_date = :end_date,
                     completion_percentage = :completion_percentage,
                     location = :location,
                     longitude = :longitude,
@@ -376,7 +618,22 @@ class Project
                 'building_style' => $project['building_style'],
                 'ministry_org' => $project['ministry_org'],
                 'executing_body' => $project['executing_body'],
+                'state_region' => $project['state_region'],
+                'district' => $project['district'],
+                'township' => $project['township'],
+                'town' => $project['town'],
+                'village' => $project['village'],
+                'foundation_type' => $project['foundation_type'],
+                'project_width' => $project['project_width'],
+                'project_length' => $project['project_length'],
+                'project_height' => $project['project_height'],
+                'floor_height' => $project['floor_height'],
+                'room_layout' => $project['room_layout'],
+                'awarding_ministry' => $project['awarding_ministry'],
+                'awarding_department' => $project['awarding_department'],
                 'fiscal_year' => $project['fiscal_year'],
+                'start_date' => $project['start_date'],
+                'end_date' => $project['end_date'],
                 'completion_percentage' => $project['completion_percentage'],
                 'location' => $project['location'],
                 'longitude' => $project['longitude'],
@@ -392,10 +649,15 @@ class Project
                     approval_order = :approval_order,
                     estimated_cost_millions = :estimated_cost_millions,
                     work_value = :work_value,
+                    proposed_fund = :proposed_fund,
+                    approved_amount_millions = :approved_amount_millions,
+                    funding_organization = :funding_organization,
+                    fund_title = :fund_title,
                     budget_type = :budget_type,
                     fund_type = :fund_type,
                     tender_system = :tender_system,
-                    compliance_checked = :compliance_checked
+                    compliance_checked = :compliance_checked,
+                    returned_to_department = :returned_to_department
                 WHERE project_id = :project_id
             ";
 
@@ -405,10 +667,15 @@ class Project
                 'approval_order' => $budget['approval_order'],
                 'estimated_cost_millions' => $budget['estimated_cost_millions'],
                 'work_value' => $budget['work_value'],
+                'proposed_fund' => $budget['proposed_fund'],
+                'approved_amount_millions' => $budget['approved_amount_millions'],
+                'funding_organization' => $budget['funding_organization'],
+                'fund_title' => $budget['fund_title'],
                 'budget_type' => $budget['budget_type'],
                 'fund_type' => $budget['fund_type'],
                 'tender_system' => $budget['tender_system'],
                 'compliance_checked' => $budget['compliance_checked'],
+                'returned_to_department' => $budget['returned_to_department'],
                 'project_id' => $id
             ]);
 
@@ -420,7 +687,8 @@ class Project
                     pic_name = :pic_name,
                     pic_position = :pic_position,
                     pic_address = :pic_address,
-                    pic_phone = :pic_phone
+                    pic_phone = :pic_phone,
+                    pic_email = :pic_email
                 WHERE project_id = :project_id
             ";
 
@@ -433,6 +701,7 @@ class Project
                 'pic_position' => $developer['pic_position'],
                 'pic_address' => $developer['pic_address'],
                 'pic_phone' => $developer['pic_phone'],
+                'pic_email' => $developer['pic_email'],
                 'project_id' => $id
             ]);
 
@@ -451,6 +720,96 @@ class Project
     }
 
     /**
+     * Update only budget information for a project.
+     */
+    public function updateBudget(int $id, array $budget): bool
+    {
+        $stmt = $this->db->prepare("
+            UPDATE project_budgets SET
+                work_value = :work_value,
+                proposed_fund = :proposed_fund,
+                approved_amount_millions = :approved_amount_millions,
+                funding_organization = :funding_organization,
+                fund_title = :fund_title,
+                budget_type = :budget_type,
+                fund_type = :fund_type,
+                returned_to_department = :returned_to_department
+            WHERE project_id = :project_id
+        ");
+
+        $stmt->execute([
+            'work_value' => $budget['work_value'],
+            'proposed_fund' => $budget['proposed_fund'],
+            'approved_amount_millions' => $budget['approved_amount_millions'],
+            'funding_organization' => $budget['funding_organization'],
+            'fund_title' => $budget['fund_title'],
+            'budget_type' => $budget['budget_type'],
+            'fund_type' => $budget['fund_type'],
+            'returned_to_department' => $budget['returned_to_department'],
+            'project_id' => $id,
+        ]);
+
+        if ($stmt->rowCount() === 0) {
+            $exists = $this->db->prepare(
+                'SELECT 1 FROM project_budgets WHERE project_id = :project_id'
+            );
+            $exists->execute(['project_id' => $id]);
+
+            if (!$exists->fetchColumn()) {
+                throw new RuntimeException(
+                    'Budget information record not found.'
+                );
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Update only developer information for a project.
+     */
+    public function updateDeveloper(int $id, array $developer): bool
+    {
+        $stmt = $this->db->prepare("
+            UPDATE project_developers SET
+                developer_type = :developer_type,
+                developer_name = :developer_name,
+                pic_name = :pic_name,
+                pic_position = :pic_position,
+                pic_address = :pic_address,
+                pic_phone = :pic_phone,
+                pic_email = :pic_email
+            WHERE project_id = :project_id
+        ");
+
+        $stmt->execute([
+            'developer_type' => $developer['developer_type'],
+            'developer_name' => $developer['developer_name'],
+            'pic_name' => $developer['pic_name'],
+            'pic_position' => $developer['pic_position'],
+            'pic_address' => $developer['pic_address'],
+            'pic_phone' => $developer['pic_phone'],
+            'pic_email' => $developer['pic_email'],
+            'project_id' => $id,
+        ]);
+
+        if ($stmt->rowCount() === 0) {
+            $exists = $this->db->prepare(
+                'SELECT 1 FROM project_developers WHERE project_id = :project_id'
+            );
+            $exists->execute(['project_id' => $id]);
+
+            if (!$exists->fetchColumn()) {
+                throw new RuntimeException(
+                    'Developer information record not found.'
+                );
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * Update Workflow Stage
      */
     public function updateWorkflowStatus(
@@ -462,12 +821,7 @@ class Project
             'collect_store',
             'refine',
             'report_analyze',
-            'make_decision',
-            'pending_review',
-            'under_review',
-            'needs_correction',
-            'approved',
-            'rejected'
+            'make_decision'
         ];
 
         if (!in_array($status, $allowedStatuses, true)) {

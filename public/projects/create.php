@@ -49,7 +49,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'construction_type' => 'အဆောက်အဦအမျိုးအစား',
             'ministry_org' => 'လုပ်ငန်းဆောင်ရွက်သည့်အဖွဲ့အစည်း',
             'fiscal_year' => 'ဘဏ္ဍာနှစ်',
-            'location' => 'လုပ်ငန်းတည်နေရာ',
             'budget_type' => 'ဘဏ္ဍာငွေအမျိုးအစား',
             'fund_type' => 'ရန်ပုံငွေအမျိုးအစား',
             'tender_system' => 'လုပ်ငန်းဆောင်ရွက်သည့်စနစ်',
@@ -65,34 +64,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
-        // ကိန်းဂဏန်းအချက်အလက်များ စစ်ဆေးခြင်း
-        $buildingCount = filter_var(
-            $_POST['building_count'] ?? null,
-            FILTER_VALIDATE_INT
-        );
-
-        if ($buildingCount === false || $buildingCount < 1) {
-            throw new InvalidArgumentException(
-                'အဆောက်အဦအရေအတွက် အနည်းဆုံး ၁ ခု ရှိရပါမည်။'
-            );
-        }
-
-        $completion = filter_var(
-            $_POST['completion_percentage'] ?? '0',
-            FILTER_VALIDATE_FLOAT
-        );
-
-        if (
-            $completion === false ||
-            $completion < 0 ||
-            $completion > 100
-        ) {
-            throw new InvalidArgumentException(
-                'လုပ်ငန်းပြီးစီးမှုကို ၀ မှ ၁၀၀ အတွင်း ဖြည့်ပါ။'
-            );
-        }
-
-        foreach (['floors', 'area_size', 'estimated_cost_millions', 'work_value'] as $field) {
+        foreach ([
+            'estimated_cost_millions',
+            'work_value',
+            'proposed_fund',
+            'approved_amount_millions'
+        ] as $field) {
             $value = $_POST[$field] ?? '';
 
             if ($value !== '' && (!is_numeric($value) || (float) $value < 0)) {
@@ -228,9 +205,17 @@ $adminName = e($_SESSION['admin_name'] ?? 'Admin');
 
                 <!-- အဆင့်ပြညွှန်း -->
 
-                <div class="wizard-steps">
+                <div class="wizard-steps"
+                     role="tablist"
+                     aria-label="Project form pages">
 
-                    <div class="wizard-step active" data-step="1">
+                    <div class="wizard-step active"
+                         id="project-tab-1"
+                         data-step="1"
+                         role="tab"
+                         tabindex="0"
+                         aria-selected="true"
+                         aria-controls="project-page-1">
                         <span class="step-number">01</span>
                         <div>
                             <strong>လုပ်ငန်းအချက်အလက်</strong>
@@ -238,7 +223,13 @@ $adminName = e($_SESSION['admin_name'] ?? 'Admin');
                         </div>
                     </div>
 
-                    <div class="wizard-step" data-step="2">
+                    <div class="wizard-step"
+                         id="project-tab-2"
+                         data-step="2"
+                         role="tab"
+                         tabindex="0"
+                         aria-selected="false"
+                         aria-controls="project-page-2">
                         <span class="step-number">02</span>
                         <div>
                             <strong>ဘတ်ဂျက်အချက်အလက်</strong>
@@ -246,7 +237,13 @@ $adminName = e($_SESSION['admin_name'] ?? 'Admin');
                         </div>
                     </div>
 
-                    <div class="wizard-step" data-step="3">
+                    <div class="wizard-step"
+                         id="project-tab-3"
+                         data-step="3"
+                         role="tab"
+                         tabindex="0"
+                         aria-selected="false"
+                         aria-controls="project-page-3">
                         <span class="step-number">03</span>
                         <div>
                             <strong>ဆောင်ရွက်သူအချက်အလက်</strong>
@@ -256,7 +253,7 @@ $adminName = e($_SESSION['admin_name'] ?? 'Admin');
 
                 </div>
 
-                <form method="POST" id="projectWizard" novalidate>
+                <form method="POST" action="/projects/create.php" id="projectWizard" novalidate>
 
                     <input type="hidden"
                            name="csrf_token"
@@ -264,298 +261,361 @@ $adminName = e($_SESSION['admin_name'] ?? 'Admin');
 
                     <!-- အဆင့် ၁ -->
 
-                    <section class="wizard-panel active" data-panel="1">
+                    <section class="wizard-panel active"
+                             id="project-page-1"
+                             data-panel="1"
+                             role="tabpanel"
+                             aria-labelledby="project-tab-1">
 
-                        <h3>အဆင့် ၁ - လုပ်ငန်းဆိုင်ရာ အချက်အလက်များ</h3>
+                        <h3>အဆင့် ၁ - လုပ်ငန်းအချက်အလက် (Project Information)</h3>
 
-                        <div class="form-grid">
+                        <div class="form-columns">
 
-                            <div class="form-group">
-                                <label>လုပ်ငန်းကုဒ် <span>*</span></label>
-                                <input type="text"
-                                       name="project_code"
-                                       maxlength="50"
-                                       value="<?= e($old['project_code'] ?? '') ?>"
-                                       placeholder="ဥပမာ - BCMS-001"
-                                       required>
+                            <div class="form-column">
+                                <div class="form-group">
+                                    <label>လုပ်ငန်းခေါင်းစဉ် <small>(Project Title)</small> <span>*</span></label>
+                                    <input type="text"
+                                           name="project_name"
+                                           maxlength="255"
+                                           value="<?= e($old['project_name'] ?? '') ?>"
+                                           required>
+                                </div>
+
+                                <div class="form-group">
+                                    <label>ခရိုင် <small>(District)</small></label>
+                                    <input type="text"
+                                           name="district"
+                                           value="<?= e($old['district'] ?? '') ?>">
+                                </div>
+
+                                <div class="form-group">
+                                    <label>မြို့နယ် <small>(Township)</small></label>
+                                    <input type="text"
+                                           name="township"
+                                           value="<?= e($old['township'] ?? '') ?>">
+                                </div>
+
+                                <div class="form-group">
+                                    <label>စီမံကိန်းစတင်သည့် ဘဏ္ဍာနှစ် <small>(Financial Year)</small> <span>*</span></label>
+                                    <select name="fiscal_year" required>
+                                        <?php foreach ([
+                                            '၂၀၁၇/၁၈',
+                                            '၂၀၁၈/၁၉',
+                                            '၂၀၁၉/၂၀',
+                                            '၂၀၂၀/၂၁',
+                                            '၂၀၂၁/၂၂',
+                                            '၂၀၂၂/၂၃',
+                                            '၂၀၂၃/၂၄',
+                                            '၂၀၂၄/၂၅',
+                                            '၂၀၂၅/၂၆',
+                                            '၂၀၂၆/၂၇'
+                                        ] as $option): ?>
+                                            <option value="<?= e($option) ?>"
+                                                <?= ($old['fiscal_year'] ?? '၂၀၁၇/၁၈') === $option ? 'selected' : '' ?>>
+                                                <?= e($option) ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label>ဆောက်လုပ်သည့်အဖွဲ့အစည်း <small>(Construction Organization/Agency)</small> <span>*</span></label>
+                                    <input type="text"
+                                           name="ministry_org"
+                                           maxlength="255"
+                                           value="<?= e($old['ministry_org'] ?? '') ?>"
+                                           required>
+                                </div>
+
+                                <div class="form-group">
+                                    <label>လုပ်ငန်းအပ်နှံသည့်ဦးစီးဌာန <small>(Client Department)</small></label>
+                                    <input type="text"
+                                           name="awarding_department"
+                                           value="<?= e($old['awarding_department'] ?? '') ?>">
+                                </div>
+
+                                <div class="form-group">
+                                    <label>လောင်ဂျီတွဒ် <small>(Longitude)</small></label>
+                                    <input type="text"
+                                           inputmode="decimal"
+                                           name="longitude"
+                                           value="<?= e($old['longitude'] ?? '') ?>">
+                                </div>
                             </div>
 
-                            <div class="form-group">
-                                <label>လုပ်ငန်းအမည် <span>*</span></label>
-                                <input type="text"
-                                       name="project_name"
-                                       maxlength="255"
-                                       value="<?= e($old['project_name'] ?? '') ?>"
-                                       required>
-                            </div>
+                            <div class="form-column">
+                                <div class="form-group">
+                                    <label>ပြည်နယ်/တိုင်း <small>(State/Region)</small></label>
+                                    <select name="state_region">
+                                        <?php foreach ([
+                                            'ကချင်ပြည်နယ်',
+                                            'ကယားပြည်နယ်',
+                                            'ကရင်ပြည်နယ်',
+                                            'ချင်းပြည်နယ်',
+                                            'မွန်ပြည်နယ်',
+                                            'ရခိုင်ပြည်နယ်',
+                                            'ရှမ်းပြည်နယ်',
+                                            'စစ်ကိုင်းတိုင်းဒေသကြီး',
+                                            'တနင်္သာရီတိုင်းဒေသကြီး',
+                                            'ပဲခူးတိုင်းဒေသကြီး',
+                                            'မကွေးတိုင်းဒေသကြီး',
+                                            'မန္တလေးတိုင်းဒေသကြီး',
+                                            'ရန်ကုန်တိုင်းဒေသကြီး',
+                                            'ဧရာဝတီတိုင်းဒေသကြီး',
+                                            'နေပြည်တော်ပြည်ထောင်စုနယ်မြေ'
+                                        ] as $option): ?>
+                                            <option value="<?= e($option) ?>"
+                                                <?= ($old['state_region'] ?? 'ကချင်ပြည်နယ်') === $option ? 'selected' : '' ?>>
+                                                <?= e($option) ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
 
-                            <div class="form-group">
-                                <label>လုပ်ငန်းအမျိုးအစား <span>*</span></label>
-                                <select name="work_category" required>
-                                    <option value="">ရွေးချယ်ပါ</option>
-                                    <?php foreach ([
-                                        'ကျောင်းဆောက်လုပ်ရေး',
-                                        'ဆေးရုံဆောက်လုပ်ရေး',
-                                        'ရုံးအဆောက်အဦ',
-                                        'လူနေအဆောက်အဦ',
-                                        'အခြား'
-                                    ] as $option): ?>
-                                        <option value="<?= e($option) ?>"
-                                            <?= ($old['work_category'] ?? '') === $option ? 'selected' : '' ?>>
-                                            <?= e($option) ?>
+                                <div class="form-group">
+                                    <label>မြို့ <small>(Town)</small></label>
+                                    <input type="text"
+                                           name="town"
+                                           value="<?= e($old['town'] ?? '') ?>">
+                                </div>
+
+                                <div class="form-group">
+                                    <label>ကျေးရွာ <small>(Village)</small></label>
+                                    <input type="text"
+                                           name="village"
+                                           value="<?= e($old['village'] ?? '') ?>">
+                                </div>
+
+                                <div class="form-group">
+                                    <label>ဆောင်ရွက်မှုပုံစံ <small>(Implementation Method/Type)</small></label>
+                                    <select name="tender_system" required>
+                                        <option value="NONE"
+                                            <?= ($old['tender_system'] ?? 'NONE') === 'NONE' ? 'selected' : '' ?>>
+                                            --- NONE ---
                                         </option>
-                                    <?php endforeach; ?>
-                                </select>
+                                        <?php foreach ([
+                                            'တင်ဒါစနစ်',
+                                            'တိုက်ရိုက်ဆောင်ရွက်ခြင်း',
+                                            'အခြား'
+                                        ] as $option): ?>
+                                            <option value="<?= e($option) ?>"
+                                                <?= ($old['tender_system'] ?? '') === $option ? 'selected' : '' ?>>
+                                                <?= e($option) ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label>လုပ်ငန်းအပ်နှံသည့်ဝန်ကြီးဌာန <small>(Client Ministry)</small></label>
+                                    <select name="awarding_ministry">
+                                        <?php foreach ([
+                                            'ပြည်ထောင်စုလွှတ်တော်',
+                                            'ဆောက်လုပ်ရေးဝန်ကြီးဌာန',
+                                            'ပညာရေးဝန်ကြီးဌာန',
+                                            'ကျန်းမာရေးဝန်ကြီးဌာန',
+                                            'လျှပ်စစ်စွမ်းအားဝန်ကြီးဌာန',
+                                            'အခြား'
+                                        ] as $option): ?>
+                                            <option value="<?= e($option) ?>"
+                                                <?= ($old['awarding_ministry'] ?? 'ပြည်ထောင်စုလွှတ်တော်') === $option ? 'selected' : '' ?>>
+                                                <?= e($option) ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label>လတ္တီတွဒ် <small>(Latitude)</small></label>
+                                    <input type="text"
+                                           inputmode="decimal"
+                                           name="latitude"
+                                           value="<?= e($old['latitude'] ?? '') ?>">
+                                </div>
+
+                                <div class="form-group">
+                                    <label>မှတ်ချက် <small>(Remarks/Notes)</small></label>
+                                    <textarea name="remarks"
+                                              rows="3"><?= e($old['remarks'] ?? '') ?></textarea>
+                                </div>
                             </div>
 
-                            <div class="form-group">
-                                <label>အဆောက်အဦအမျိုးအစား <span>*</span></label>
-                                <select name="construction_type" required>
-                                    <option value="">ရွေးချယ်ပါ</option>
-                                    <?php foreach ([
-                                        'အသစ်ဆောက်လုပ်ခြင်း',
-                                        'ပြုပြင်တည်ဆောက်ခြင်း',
-                                        'တိုးချဲ့ဆောက်လုပ်ခြင်း',
-                                        'အခြား'
-                                    ] as $option): ?>
-                                        <option value="<?= e($option) ?>"
-                                            <?= ($old['construction_type'] ?? '') === $option ? 'selected' : '' ?>>
-                                            <?= e($option) ?>
-                                        </option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </div>
+                            <div class="form-extra-fields">
+                                <h4>အခြားမဖြစ်မနေလိုအပ်သော အချက်အလက်များ
+                                    <small>(Additional required information)</small>
+                                </h4>
 
-                            <div class="form-group">
-                                <label>အင်ဂျင်နီယာ / တည်ဆောက်မှုအမျိုးအစား</label>
-                                <input type="text"
-                                       name="engineering_type"
-                                       value="<?= e($old['engineering_type'] ?? '') ?>">
-                            </div>
+                                <div class="form-grid">
+                                    <div class="form-group">
+                                        <label>လုပ်ငန်းကုဒ် <small>(Project Code)</small> <span>*</span></label>
+                                        <input type="text"
+                                               name="project_code"
+                                               maxlength="50"
+                                               value="<?= e($old['project_code'] ?? '') ?>"
+                                               placeholder="ဥပမာ - BCMS-001"
+                                               required>
+                                    </div>
 
-                            <div class="form-group">
-                                <label>အဆောက်အဦအရေအတွက် <span>*</span></label>
-                                <input type="number"
-                                       name="building_count"
-                                       min="1"
-                                       value="<?= e($old['building_count'] ?? '1') ?>"
-                                       required>
-                            </div>
+                                    <div class="form-group">
+                                        <label>လုပ်ငန်းအမျိုးအစား <small>(Project Category)</small> <span>*</span></label>
+                                        <select name="work_category" required>
+                                            <option value="">ရွေးချယ်ပါ</option>
+                                            <?php foreach ([
+                                                'ကျောင်းဆောက်လုပ်ရေး',
+                                                'ဆေးရုံဆောက်လုပ်ရေး',
+                                                'ရုံးအဆောက်အဦ',
+                                                'လူနေအဆောက်အဦ',
+                                                'အခြား'
+                                            ] as $option): ?>
+                                                <option value="<?= e($option) ?>"
+                                                    <?= ($old['work_category'] ?? '') === $option ? 'selected' : '' ?>>
+                                                    <?= e($option) ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </div>
 
-                            <div class="form-group">
-                                <label>အထပ်အရေအတွက်</label>
-                                <input type="number"
-                                       name="floors"
-                                       min="0"
-                                       value="<?= e($old['floors'] ?? '') ?>">
+                                    <div class="form-group">
+                                        <label>အဆောက်အဦအမျိုးအစား <small>(Construction Type)</small> <span>*</span></label>
+                                        <select name="construction_type" required>
+                                            <option value="">ရွေးချယ်ပါ</option>
+                                            <?php foreach ([
+                                                'အသစ်ဆောက်လုပ်ခြင်း',
+                                                'ပြုပြင်တည်ဆောက်ခြင်း',
+                                                'တိုးချဲ့ဆောက်လုပ်ခြင်း',
+                                                'အခြား'
+                                            ] as $option): ?>
+                                                <option value="<?= e($option) ?>"
+                                                    <?= ($old['construction_type'] ?? '') === $option ? 'selected' : '' ?>>
+                                                    <?= e($option) ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </div>
+                                </div>
                             </div>
-
-                            <div class="form-group">
-                                <label>အကျယ်အဝန်း</label>
-                                <input type="number"
-                                       name="area_size"
-                                       min="0"
-                                       step="0.01"
-                                       value="<?= e($old['area_size'] ?? '') ?>">
-                            </div>
-
-                            <div class="form-group">
-                                <label>အကျယ်အဝန်းယူနစ်</label>
-                                <select name="area_unit">
-                                    <option value="">ရွေးချယ်ပါ</option>
-                                    <?php foreach (['စတုရန်းပေ', 'စတုရန်းမီတာ', 'ဧက'] as $option): ?>
-                                        <option value="<?= e($option) ?>"
-                                            <?= ($old['area_unit'] ?? '') === $option ? 'selected' : '' ?>>
-                                            <?= e($option) ?>
-                                        </option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </div>
-
-                            <div class="form-group">
-                                <label>အဆောက်အဦပုံစံ</label>
-                                <input type="text"
-                                       name="building_style"
-                                       value="<?= e($old['building_style'] ?? '') ?>">
-                            </div>
-
-                            <div class="form-group">
-                                <label>ဆောင်ရွက်သည့်အဖွဲ့အစည်း <span>*</span></label>
-                                <input type="text"
-                                       name="ministry_org"
-                                       maxlength="255"
-                                       value="<?= e($old['ministry_org'] ?? '') ?>"
-                                       required>
-                            </div>
-
-                            <div class="form-group">
-                                <label>အကောင်အထည်ဖော်သည့်အဖွဲ့</label>
-                                <input type="text"
-                                       name="executing_body"
-                                       value="<?= e($old['executing_body'] ?? '') ?>">
-                            </div>
-
-                            <div class="form-group">
-                                <label>ဘဏ္ဍာနှစ် <span>*</span></label>
-                                <select name="fiscal_year" required>
-                                    <option value="">ရွေးချယ်ပါ</option>
-                                    <?php foreach ([
-                                        '2025-2026',
-                                        '2026-2027',
-                                        '2027-2028',
-                                        '2028-2029',
-                                        '2029-2030'
-                                    ] as $option): ?>
-                                        <option value="<?= e($option) ?>"
-                                            <?= ($old['fiscal_year'] ?? '') === $option ? 'selected' : '' ?>>
-                                            <?= e($option) ?>
-                                        </option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </div>
-
-                            <div class="form-group">
-                                <label>လုပ်ငန်းပြီးစီးမှု (%)</label>
-                                <input type="number"
-                                       name="completion_percentage"
-                                       min="0"
-                                       max="100"
-                                       step="0.01"
-                                       value="<?= e($old['completion_percentage'] ?? '0') ?>">
-                            </div>
-
-                            <div class="form-group full-width">
-                                <label>လုပ်ငန်းဆောင်ရွက်သည့်နေရာ <span>*</span></label>
-                                <textarea name="location"
-                                          rows="3"
-                                          required><?= e($old['location'] ?? '') ?></textarea>
-                            </div>
-
-                            <div class="form-group">
-                                <label>Longitude</label>
-                                <input type="number"
-                                       name="longitude"
-                                       min="-180"
-                                       max="180"
-                                       step="any"
-                                       value="<?= e($old['longitude'] ?? '') ?>">
-                            </div>
-
-                            <div class="form-group">
-                                <label>Latitude</label>
-                                <input type="number"
-                                       name="latitude"
-                                       min="-90"
-                                       max="90"
-                                       step="any"
-                                       value="<?= e($old['latitude'] ?? '') ?>">
-                            </div>
-
-                            <div class="form-group full-width">
-                                <label>မှတ်ချက်</label>
-                                <textarea name="remarks"
-                                          rows="3"><?= e($old['remarks'] ?? '') ?></textarea>
-                            </div>
-
                         </div>
 
                     </section>
 
                     <!-- အဆင့် ၂ -->
 
-                    <section class="wizard-panel" data-panel="2">
+                    <section class="wizard-panel"
+                             id="project-page-2"
+                             data-panel="2"
+                             role="tabpanel"
+                             aria-labelledby="project-tab-2">
 
-                        <h3>အဆင့် ၂ - ဘတ်ဂျက်ဆိုင်ရာ အချက်အလက်များ</h3>
+                        <h3>အဆင့် ၂ - ဘတ်ဂျက်အချက်အလက် (Budget Information)</h3>
 
-                        <div class="form-grid">
+                        <div class="form-columns">
 
-                            <div class="form-group">
-                                <label>အတည်ပြုမိန့်</label>
-                                <input type="text"
-                                       name="approval_order"
-                                       value="<?= e($old['approval_order'] ?? '') ?>">
-                            </div>
+                            <div class="form-column">
+                                <div class="form-group">
+                                    <label>အဆိုပြုရန်ပုံငွေ <small>(Proposed Fund)</small></label>
+                                    <input type="text"
+                                           inputmode="decimal"
+                                           name="proposed_fund"
+                                           value="<?= e($old['proposed_fund'] ?? '') ?>">
+                                </div>
 
-                            <div class="form-group">
-                                <label>ခန့်မှန်းကုန်ကျစရိတ် (ကျပ်သန်း)</label>
-                                <input type="number"
-                                       name="estimated_cost_millions"
-                                       min="0"
-                                       step="0.01"
-                                       value="<?= e($old['estimated_cost_millions'] ?? '0') ?>"
-                                       required>
-                            </div>
+                                <div class="form-group">
+                                    <label>လုပ်ငန်းတန်ဖိုး <small>(Project Value / Cost)</small></label>
+                                    <input type="text"
+                                           inputmode="decimal"
+                                           name="work_value"
+                                           value="<?= e($old['work_value'] ?? '') ?>">
+                                </div>
 
-                            <div class="form-group">
-                                <label>လုပ်ငန်းတန်ဖိုး (ကျပ်)</label>
-                                <input type="number"
-                                       name="work_value"
-                                       min="0"
-                                       step="0.01"
-                                       value="<?= e($old['work_value'] ?? '0') ?>"
-                                       required>
-                            </div>
-
-                            <div class="form-group">
-                                <label>ဘဏ္ဍာငွေအမျိုးအစား <span>*</span></label>
-                                <select name="budget_type" required>
-                                    <option value="">ရွေးချယ်ပါ</option>
-                                    <?php foreach ([
-                                        'သာမန်အသုံးစရိတ်',
-                                        'ငွေလုံးငွေရင်းအသုံးစရိတ်',
-                                        'အခြား'
-                                    ] as $option): ?>
-                                        <option value="<?= e($option) ?>"
-                                            <?= ($old['budget_type'] ?? '') === $option ? 'selected' : '' ?>>
-                                            <?= e($option) ?>
+                                <div class="form-group">
+                                    <label>ဘဏ္ဍာငွေအမျိုးအစား <small>(Fund Type)</small> <span>*</span></label>
+                                    <select name="fund_type" required>
+                                        <option value="NONE"
+                                            <?= ($old['fund_type'] ?? 'NONE') === 'NONE' ? 'selected' : '' ?>>
+                                            --- NONE ---
                                         </option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </div>
+                                        <?php foreach ([
+                                            'နိုင်ငံတော်ဘတ်ဂျက်',
+                                            'ပြည်ထောင်စုရန်ပုံငွေ',
+                                            'တိုင်းဒေသကြီးရန်ပုံငွေ',
+                                            'အခြား'
+                                        ] as $option): ?>
+                                            <option value="<?= e($option) ?>"
+                                                <?= ($old['fund_type'] ?? '') === $option ? 'selected' : '' ?>>
+                                                <?= e($option) ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
 
-                            <div class="form-group">
-                                <label>ရန်ပုံငွေအမျိုးအစား <span>*</span></label>
-                                <select name="fund_type" required>
-                                    <option value="">ရွေးချယ်ပါ</option>
-                                    <?php foreach ([
-                                        'နိုင်ငံတော်ဘတ်ဂျက်',
-                                        'ပြည်ထောင်စုရန်ပုံငွေ',
-                                        'တိုင်းဒေသကြီးရန်ပုံငွေ',
-                                        'အခြား'
-                                    ] as $option): ?>
-                                        <option value="<?= e($option) ?>"
-                                            <?= ($old['fund_type'] ?? '') === $option ? 'selected' : '' ?>>
-                                            <?= e($option) ?>
+                                <div class="form-group">
+                                    <label>ရန်ပုံငွေအမျိုးအစား <small>(Budget / Fund Category)</small> <span>*</span></label>
+                                    <select name="budget_type" required>
+                                        <option value="NONE"
+                                            <?= ($old['budget_type'] ?? 'NONE') === 'NONE' ? 'selected' : '' ?>>
+                                            --- NONE ---
                                         </option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </div>
+                                        <?php foreach ([
+                                            'သာမန်အသုံးစရိတ်',
+                                            'ငွေလုံးငွေရင်းအသုံးစရိတ်',
+                                            'အခြား'
+                                        ] as $option): ?>
+                                            <option value="<?= e($option) ?>"
+                                                <?= ($old['budget_type'] ?? '') === $option ? 'selected' : '' ?>>
+                                                <?= e($option) ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
 
-                            <div class="form-group">
-                                <label>လုပ်ငန်းဆောင်ရွက်သည့်စနစ် <span>*</span></label>
-                                <select name="tender_system" required>
-                                    <option value="">ရွေးချယ်ပါ</option>
-                                    <?php foreach ([
-                                        'တင်ဒါစနစ်',
-                                        'တိုက်ရိုက်ဆောင်ရွက်ခြင်း',
-                                        'အခြား'
-                                    ] as $option): ?>
-                                        <option value="<?= e($option) ?>"
-                                            <?= ($old['tender_system'] ?? '') === $option ? 'selected' : '' ?>>
-                                            <?= e($option) ?>
+                                <div class="form-group">
+                                    <label>ရန်ပုံငွေခေါင်းစဉ် <small>(Budget Head)</small></label>
+                                    <select name="fund_title">
+                                        <option value="NONE"
+                                            <?= ($old['fund_title'] ?? 'NONE') === 'NONE' ? 'selected' : '' ?>>
+                                            --- NONE ---
                                         </option>
-                                    <?php endforeach; ?>
-                                </select>
+                                        <?php foreach ([
+                                            'နိုင်ငံတော်ဘတ်ဂျက်',
+                                            'ပြည်ထောင်စုရန်ပုံငွေ',
+                                            'တိုင်းဒေသကြီးရန်ပုံငွေ',
+                                            'အခြား'
+                                        ] as $option): ?>
+                                            <option value="<?= e($option) ?>"
+                                                <?= ($old['fund_title'] ?? '') === $option ? 'selected' : '' ?>>
+                                                <?= e($option) ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
                             </div>
 
-                            <div class="form-group full-width">
-                                <label class="checkbox-label">
-                                    <input type="checkbox"
-                                           name="compliance_checked"
-                                           value="1"
-                                           <?= isset($old['compliance_checked']) ? 'checked' : '' ?>>
-                                    သတ်မှတ်ထားသော လုပ်ထုံးလုပ်နည်းများနှင့်အညီ စစ်ဆေးပြီးဖြစ်သည်။
-                                </label>
+                            <div class="form-column">
+                                <div class="form-group">
+                                    <label>ခွင့်ပြုငွေ (ကျပ်သန်း) <small>(Approved Amount)</small></label>
+                                    <input type="text"
+                                           inputmode="decimal"
+                                           name="approved_amount_millions"
+                                           value="<?= e($old['approved_amount_millions'] ?? '') ?>">
+                                </div>
+
+                                <div class="form-group">
+                                    <label>ဘဏ္ဍာငွေရယူသည့်အဖွဲ့အစည်း <small>(Funding Receiving Organization/Agency)</small></label>
+                                    <input type="text"
+                                           name="funding_organization"
+                                           value="<?= e($old['funding_organization'] ?? '') ?>">
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="checkbox-label returned-project-label">
+                                        <input type="checkbox"
+                                               name="returned_to_department"
+                                               value="1"
+                                               <?= isset($old['returned_to_department']) ? 'checked' : '' ?>>
+                                        သက်ဆိုင်ရာသို့လုပ်ငန်းပြန်အပ်သည်
+                                        <small>(Handed back / Returned project)</small>
+                                    </label>
+                                </div>
                             </div>
 
                         </div>
@@ -564,64 +624,83 @@ $adminName = e($_SESSION['admin_name'] ?? 'Admin');
 
                     <!-- အဆင့် ၃ -->
 
-                    <section class="wizard-panel" data-panel="3">
+                    <section class="wizard-panel"
+                             id="project-page-3"
+                             data-panel="3"
+                             role="tabpanel"
+                             aria-labelledby="project-tab-3">
 
-                        <h3>အဆင့် ၃ - လုပ်ငန်းဆောင်ရွက်သူ အချက်အလက်များ</h3>
+                        <h3>အဆင့် ၃ - ဆောင်ရွက်သူအချက်အလက် (Developer Information)</h3>
 
-                        <div class="form-grid">
+                        <div class="form-columns">
 
-                            <div class="form-group">
-                                <label>ဆောင်ရွက်မှုပုံစံ <span>*</span></label>
-                                <select name="developer_type" required>
-                                    <option value="">ရွေးချယ်ပါ</option>
-                                    <?php foreach ([
-                                        'အစိုးရအဖွဲ့',
-                                        'ပုဂ္ဂလိကကုမ္ပဏီ',
-                                        'ကန်ထရိုက်တာ',
-                                        'အခြား'
-                                    ] as $option): ?>
-                                        <option value="<?= e($option) ?>"
-                                            <?= ($old['developer_type'] ?? '') === $option ? 'selected' : '' ?>>
-                                            <?= e($option) ?>
+                            <div class="form-column">
+                                <div class="form-group">
+                                    <label>ဆောင်ရွက်မှုပုံစံ <small>(Implementation Method/Type)</small> <span>*</span></label>
+                                    <select name="developer_type" required>
+                                        <option value="NONE"
+                                            <?= ($old['developer_type'] ?? 'NONE') === 'NONE' ? 'selected' : '' ?>>
+                                            --- NONE ---
                                         </option>
-                                    <?php endforeach; ?>
-                                </select>
+                                        <?php foreach ([
+                                            'အစိုးရအဖွဲ့',
+                                            'ပုဂ္ဂလိကကုမ္ပဏီ',
+                                            'ကန်ထရိုက်တာ',
+                                            'အခြား'
+                                        ] as $option): ?>
+                                            <option value="<?= e($option) ?>"
+                                                <?= ($old['developer_type'] ?? '') === $option ? 'selected' : '' ?>>
+                                                <?= e($option) ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label>တာဝန်ခံအမည် <small>(Responsible Person Name)</small></label>
+                                    <input type="text"
+                                           name="pic_name"
+                                           value="<?= e($old['pic_name'] ?? '') ?>">
+                                </div>
+
+                                <div class="form-group">
+                                    <label>တာဝန်ခံလိပ်စာ <small>(Responsible Person Address)</small></label>
+                                    <input type="text"
+                                           name="pic_address"
+                                           value="<?= e($old['pic_address'] ?? '') ?>">
+                                </div>
+
+                                <div class="form-group">
+                                    <label>တာဝန်ခံဖုန်း <small>(Responsible Person Phone)</small></label>
+                                    <input type="text"
+                                           name="pic_phone"
+                                           maxlength="30"
+                                           value="<?= e($old['pic_phone'] ?? '') ?>">
+                                </div>
                             </div>
 
-                            <div class="form-group">
-                                <label>ဆောင်ရွက်သည့်အဖွဲ့အမည် <span>*</span></label>
-                                <input type="text"
-                                       name="developer_name"
-                                       value="<?= e($old['developer_name'] ?? '') ?>"
-                                       required>
-                            </div>
+                            <div class="form-column">
+                                <div class="form-group">
+                                    <label>ဆောက်လုပ်သည့်အဖွဲ့အစည်း <small>(Construction Organization/Agency)</small> <span>*</span></label>
+                                    <input type="text"
+                                           name="developer_name"
+                                           value="<?= e($old['developer_name'] ?? '') ?>"
+                                           required>
+                                </div>
 
-                            <div class="form-group">
-                                <label>တာဝန်ခံအမည်</label>
-                                <input type="text"
-                                       name="pic_name"
-                                       value="<?= e($old['pic_name'] ?? '') ?>">
-                            </div>
+                                <div class="form-group">
+                                    <label>တာဝန်ခံရာထူး <small>(Responsible Person Position/Title)</small></label>
+                                    <input type="text"
+                                           name="pic_position"
+                                           value="<?= e($old['pic_position'] ?? '') ?>">
+                                </div>
 
-                            <div class="form-group">
-                                <label>တာဝန်ခံရာထူး</label>
-                                <input type="text"
-                                       name="pic_position"
-                                       value="<?= e($old['pic_position'] ?? '') ?>">
-                            </div>
-
-                            <div class="form-group full-width">
-                                <label>တာဝန်ခံလိပ်စာ</label>
-                                <textarea name="pic_address"
-                                          rows="3"><?= e($old['pic_address'] ?? '') ?></textarea>
-                            </div>
-
-                            <div class="form-group">
-                                <label>တာဝန်ခံဖုန်း</label>
-                                <input type="tel"
-                                       name="pic_phone"
-                                       maxlength="30"
-                                       value="<?= e($old['pic_phone'] ?? '') ?>">
+                                <div class="form-group">
+                                    <label>တာဝန်ခံအီးမေး <small>(Responsible Person Email)</small></label>
+                                    <input type="text"
+                                           name="pic_email"
+                                           value="<?= e($old['pic_email'] ?? '') ?>">
+                                </div>
                             </div>
 
                         </div>
