@@ -759,7 +759,7 @@ foreach ($fields as $field) {
                     </a>
 
                     <button type="submit" class="save-button">
-                        ပြင်ဆင်ချက်များ သိမ်းဆည်းရန်
+                        သိမ်းရန်
                     </button>
 
                 </div>

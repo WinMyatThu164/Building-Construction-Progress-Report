@@ -34,6 +34,60 @@ if (!$project) {
     exit;
 }
 
+// Progress History
+$progressStmt = $pdo->prepare("
+    SELECT
+        id,
+        progress_date,
+        progress_percentage,
+        progress_description,
+        progress_remarks,
+        created_by,
+        created_at
+    FROM progress_records
+    WHERE project_id = :project_id
+    ORDER BY progress_date DESC, id DESC
+");
+
+$progressStmt->execute(['project_id' => $projectId]);
+$progressRecords = $progressStmt->fetchAll(PDO::FETCH_ASSOC);
+
+// Site Inspection History
+$inspectionStmt = $pdo->prepare("
+    SELECT
+        si.id,
+        si.inspection_date,
+        si.inspector_name,
+        si.inspection_status,
+        si.general_notes,
+        COUNT(so.id) AS observation_count,
+        COALESCE(SUM(
+            CASE WHEN so.resolution_status = 'open'
+            THEN 1 ELSE 0 END
+        ), 0) AS open_count
+    FROM site_inspections si
+    LEFT JOIN site_observations so
+        ON so.inspection_id = si.id
+    WHERE si.project_id = :project_id
+    GROUP BY
+        si.id,
+        si.inspection_date,
+        si.inspector_name,
+        si.inspection_status,
+        si.general_notes
+    ORDER BY si.inspection_date DESC, si.id DESC
+");
+
+$inspectionStmt->execute(['project_id' => $projectId]);
+$inspectionRecords = $inspectionStmt->fetchAll(PDO::FETCH_ASSOC);
+
+$inspectionStatusLabels = [
+    'pending' => 'စစ်ဆေးရန်ကျန်ရှိ',
+    'completed' => 'စစ်ဆေးပြီး',
+    'needs_attention' => 'အထူးဂရုပြုရန်လိုအပ်'
+];
+
+
 // Workflow CSRF
 if (empty($_SESSION['workflow_csrf'])) {
     $_SESSION['workflow_csrf'] = bin2hex(random_bytes(32));
@@ -80,12 +134,41 @@ if ($currentIndex === false) {
     $currentIndex = 0;
 }
 
-$workflowFinished = $currentWorkflow === 'make_decision';
+// Decision completion determines whether the full workflow is finished.
+$decisionProgressStmt = $pdo->prepare("
+    SELECT
+        COUNT(*) AS total,
+        COALESCE(SUM(
+            CASE
+                WHEN decision_status = 'completed' THEN 0
+                ELSE 1
+            END
+        ), 0) AS incomplete
+    FROM decisions
+    WHERE project_id = :project_id
+");
+
+$decisionProgressStmt->execute([
+    'project_id' => $projectId
+]);
+
+$decisionProgress = $decisionProgressStmt->fetch(PDO::FETCH_ASSOC);
+
+$decisionCount = (int)($decisionProgress['total'] ?? 0);
+$incompleteDecisionCount = (int)($decisionProgress['incomplete'] ?? 0);
+
+$workflowFinished = (
+    $currentWorkflow === 'make_decision'
+    && $decisionCount > 0
+    && $incompleteDecisionCount === 0
+);
 
 $successMessages = [
     'created' => 'လုပ်ငန်းအသစ်ကို အောင်မြင်စွာ သိမ်းဆည်းပြီးပါပြီ။',
     'updated' => 'လုပ်ငန်းအချက်အလက်များ ပြင်ဆင်ပြီးပါပြီ။',
-    'workflow_updated' => 'Workflow အဆင့်ကို အောင်မြင်စွာ ပြောင်းလဲပြီးပါပြီ။'
+    'workflow_updated' => 'Workflow အဆင့်ကို အောင်မြင်စွာ ပြောင်းလဲပြီးပါပြီ။',
+    'progress_saved' => 'လုပ်ငန်းတိုးတက်မှုမှတ်တမ်းကို အောင်မြင်စွာ သိမ်းဆည်းပြီးပါပြီ။',
+    'inspection_created' => 'လုပ်ငန်းခွင်စစ်ဆေးမှုမှတ်တမ်းကို အောင်မြင်စွာ သိမ်းဆည်းပြီးပါပြီ။'
 ];
 
 $successMessage = '';
@@ -479,7 +562,7 @@ $createdDate = !empty($project['created_at'])
                         href="/projects/edit.php?id=<?= (int)$projectId ?>"
                         class="detail-btn primary"
                     >
-                        ပြင်ဆင်ရန်
+                        ပြင်ရန်
                     </a>
 
                     <a
@@ -549,11 +632,48 @@ $createdDate = !empty($project['created_at'])
 
                     <div class="workflow-action">
 
-                        <?php if ($workflowFinished): ?>
+                        <?php if ($currentWorkflow === 'make_decision'): ?>
 
-                            <div class="workflow-finished">
-                                ✓ Workflow အဆင့်လေးဆင့်လုံး
-                                ပြီးဆုံးသွားပါပြီ။
+                            <?php if ($workflowFinished): ?>
+
+                                <div class="workflow-finished">
+                                    ✓ ဆုံးဖြတ်ချက်အားလုံး ပြီးစီးပါပြီ။
+                                    Workflow အဆင့်လေးဆင့်လုံး ပြီးဆုံးသွားပါပြီ။
+                                </div>
+
+                            <?php else: ?>
+
+                                <div class="workflow-pending">
+                                    <strong>ဆုံးဖြတ်ချက်များ ဆောင်ရွက်ရန် ကျန်ရှိနေပါသေးသည်။</strong>
+
+                                    <p>
+                                        စုစုပေါင်း ဆုံးဖြတ်ချက်:
+                                        <?= $decisionCount ?> ခု
+                                    </p>
+
+                                    <p>
+                                        မပြီးသေးသော ဆုံးဖြတ်ချက်:
+                                        <?= $incompleteDecisionCount ?> ခု
+                                    </p>
+
+                                    <p>
+                                        ဆုံးဖြတ်ချက်အားလုံး ပြီးစီးမှသာ
+                                        Workflow Complete ဖြစ်ပါမည်။
+                                    </p>
+                                </div>
+
+                            <?php endif; ?>
+
+                            <div class="workflow-decision-actions">
+                                <a href="/decisions/index.php"
+                                   class="workflow-next-btn">
+                                    ဆုံးဖြတ်ချက်များ ကြည့်ရန် →
+                                </a>
+
+                                <a href="/decisions/create.php"
+                                   class="detail-btn primary">
+                                    + ဆုံးဖြတ်ချက်အသစ် ထည့်ရန်
+                                </a>
                             </div>
 
                         <?php else: ?>
@@ -780,6 +900,161 @@ $createdDate = !empty($project['created_at'])
                         </div>
 
                     </div>
+
+                </div>
+
+            </section>
+
+            <!-- Progress History -->
+
+            <section class="detail-card">
+
+                <div class="detail-card-header">
+                    <h3>၄။ လုပ်ငန်းတိုးတက်မှု မှတ်တမ်းများ</h3>
+                </div>
+
+                <div class="detail-card-body">
+
+                    <div class="detail-actions">
+                        <a
+                            href="/progress/create.php?project_id=<?= (int)$projectId ?>"
+                            class="detail-btn primary"
+                        >
+                            + တိုးတက်မှုမှတ်တမ်းအသစ်
+                        </a>
+                    </div>
+
+                    <?php if (empty($progressRecords)): ?>
+
+                        <p>တိုးတက်မှုမှတ်တမ်း မရှိသေးပါ။</p>
+
+                    <?php else: ?>
+
+                        <?php foreach ($progressRecords as $record): ?>
+
+                            <div class="detail-item"
+                                 style="padding:18px 0;border-bottom:1px solid #eee;">
+
+                                <strong>
+                                    <?= e(date(
+                                        'd-m-Y',
+                                        strtotime($record['progress_date'])
+                                    )) ?>
+                                    —
+                                    <?= number_format(
+                                        (float)$record['progress_percentage'],
+                                        2
+                                    ) ?>%
+                                </strong>
+
+                                <?php if (!empty($record['progress_description'])): ?>
+                                    <p>
+                                        <?= nl2br(e($record['progress_description'])) ?>
+                                    </p>
+                                <?php endif; ?>
+
+                                <?php if (!empty($record['progress_remarks'])): ?>
+                                    <p>
+                                        <strong>မှတ်ချက်:</strong>
+                                        <?= nl2br(e($record['progress_remarks'])) ?>
+                                    </p>
+                                <?php endif; ?>
+
+                                <small>
+                                    မှတ်တမ်း ID: #<?= (int)$record['id'] ?>
+                                </small>
+
+                            </div>
+
+                        <?php endforeach; ?>
+
+                    <?php endif; ?>
+
+                </div>
+
+            </section>
+
+            <!-- Site Inspection History -->
+
+            <section class="detail-card">
+
+                <div class="detail-card-header">
+                    <h3>၅။ လုပ်ငန်းခွင်စစ်ဆေးမှု မှတ်တမ်းများ</h3>
+                </div>
+
+                <div class="detail-card-body">
+
+                    <div class="detail-actions">
+                        <a
+                            href="/inspections/create.php?project_id=<?= (int)$projectId ?>"
+                            class="detail-btn primary"
+                        >
+                            + စစ်ဆေးမှုမှတ်တမ်းအသစ်
+                        </a>
+
+                        <a
+                            href="/inspections/index.php?project_id=<?= (int)$projectId ?>"
+                            class="detail-btn"
+                        >
+                            မှတ်တမ်းအားလုံးကြည့်ရန်
+                        </a>
+                    </div>
+
+                    <?php if (empty($inspectionRecords)): ?>
+
+                        <p>လုပ်ငန်းခွင်စစ်ဆေးမှုမှတ်တမ်း မရှိသေးပါ။</p>
+
+                    <?php else: ?>
+
+                        <?php foreach ($inspectionRecords as $inspection): ?>
+
+                            <div class="detail-item"
+                                 style="padding:18px 0;border-bottom:1px solid #eee;">
+
+                                <strong>
+                                    <?= e(date(
+                                        'd-m-Y',
+                                        strtotime($inspection['inspection_date'])
+                                    )) ?>
+                                    —
+                                    <?= e($inspection['inspector_name']) ?>
+                                </strong>
+
+                                <p>
+                                    စစ်ဆေးမှုအခြေအနေ:
+                                    <strong>
+                                        <?= e(
+                                            $inspectionStatusLabels[
+                                                $inspection['inspection_status']
+                                            ] ?? 'မသတ်မှတ်ရသေး'
+                                        ) ?>
+                                    </strong>
+                                </p>
+
+                                <p>
+                                    တွေ့ရှိချက် စုစုပေါင်း:
+                                    <?= (int)$inspection['observation_count'] ?>
+                                    |
+                                    ဖြေရှင်းရန်ကျန်ရှိ:
+                                    <?= (int)$inspection['open_count'] ?>
+                                </p>
+
+                                <?php if (!empty($inspection['general_notes'])): ?>
+                                    <p>
+                                        <strong>အထွေထွေမှတ်ချက်:</strong>
+                                        <?= nl2br(e($inspection['general_notes'])) ?>
+                                    </p>
+                                <?php endif; ?>
+
+                                <small>
+                                    စစ်ဆေးမှု ID: #<?= (int)$inspection['id'] ?>
+                                </small>
+
+                            </div>
+
+                        <?php endforeach; ?>
+
+                    <?php endif; ?>
 
                 </div>
 

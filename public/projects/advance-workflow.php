@@ -7,6 +7,12 @@ require_once __DIR__ . '/../../app/middleware/AuthMiddleware.php';
 
 AuthMiddleware::check();
 
+/*
+|--------------------------------------------------------------------------
+| Request Validation
+|--------------------------------------------------------------------------
+*/
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: /projects/index.php');
     exit;
@@ -25,17 +31,28 @@ if (!$projectId || $projectId < 1) {
     exit;
 }
 
-// Verify CSRF
+/*
+|--------------------------------------------------------------------------
+| CSRF Verification
+|--------------------------------------------------------------------------
+*/
+
 if (
     !is_string($csrfToken) ||
-    empty($_SESSION['workflow_csrf']) ||
+    !isset($_SESSION['workflow_csrf']) ||
+    !is_string($_SESSION['workflow_csrf']) ||
     !hash_equals($_SESSION['workflow_csrf'], $csrfToken)
 ) {
     http_response_code(403);
     exit('Security verification failed. Please go back and try again.');
 }
 
-// Workflow sequence
+/*
+|--------------------------------------------------------------------------
+| Workflow Sequence
+|--------------------------------------------------------------------------
+*/
+
 $workflow = [
     'collect_store' => 'refine',
     'refine' => 'report_analyze',
@@ -44,9 +61,14 @@ $workflow = [
 
 try {
 
+    /*
+     * Start Database Transaction
+     */
     $pdo->beginTransaction();
 
-    // Lock project record
+    /*
+     * Lock Project Record
+     */
     $stmt = $pdo->prepare("
         SELECT id, workflow_status
         FROM projects
@@ -61,47 +83,96 @@ try {
     $project = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if (!$project) {
-        $pdo->rollBack();
-
-        header('Location: /projects/index.php?notfound=1');
-        exit;
+        throw new RuntimeException('Project not found.');
     }
 
     $currentStatus = $project['workflow_status'];
 
-    // Support projects created before workflow update
-    if ($currentStatus === 'draft') {
-        $currentStatus = 'collect_store';
-    }
-
-    // Check next workflow stage
+    /*
+     * Check Workflow Sequence
+     */
     if (!isset($workflow[$currentStatus])) {
-
-        $pdo->rollBack();
-
-        header(
-            'Location: /projects/show.php?id=' .
-            $projectId .
-            '&workflow_error=1'
+        throw new RuntimeException(
+            'Invalid workflow transition.'
         );
-
-        exit;
     }
 
     $nextStatus = $workflow[$currentStatus];
 
-    // Update workflow
+    /*
+    |--------------------------------------------------------------------------
+    | Refine Approval Verification
+    |--------------------------------------------------------------------------
+    */
+
+    if ($currentStatus === 'refine') {
+
+        /*
+         * Get Latest Review Record
+         * Lock the review record during transition.
+         */
+        $stmt = $pdo->prepare("
+            SELECT review_status
+            FROM data_reviews
+            WHERE project_id = :project_id
+            ORDER BY id DESC
+            LIMIT 1
+            FOR UPDATE
+        ");
+
+        $stmt->execute([
+            'project_id' => $projectId
+        ]);
+
+        $review = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        /*
+         * No Review Record
+         */
+        if (!$review) {
+            throw new RuntimeException(
+                'Review has not been submitted.'
+            );
+        }
+
+        /*
+         * Only Approved Projects Can Continue
+         */
+        if ($review['review_status'] !== 'approved') {
+            throw new RuntimeException(
+                'Project review must be approved before continuing.'
+            );
+        }
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Update Workflow Status
+    |--------------------------------------------------------------------------
+    */
+
     $update = $pdo->prepare("
         UPDATE projects
-        SET workflow_status = :workflow_status
+        SET workflow_status = :next_status
         WHERE id = :id
+          AND workflow_status = :current_status
     ");
 
     $update->execute([
-        'workflow_status' => $nextStatus,
-        'id' => $projectId
+        'next_status' => $nextStatus,
+        'id' => $projectId,
+        'current_status' => $currentStatus
     ]);
 
+    if ($update->rowCount() !== 1) {
+        throw new RuntimeException(
+            'Workflow update failed.'
+        );
+    }
+
+    /*
+     * Commit Transaction
+     */
     $pdo->commit();
 
     header(
@@ -114,6 +185,9 @@ try {
 
 } catch (Throwable $e) {
 
+    /*
+     * Rollback on Error
+     */
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }

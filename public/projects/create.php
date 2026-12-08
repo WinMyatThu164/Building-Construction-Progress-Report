@@ -743,7 +743,7 @@ $adminName = e($_SESSION['admin_name'] ?? 'Admin');
                                     id="submitProject"
                                     class="btn-submit"
                                     hidden>
-                                လုပ်ငန်းသိမ်းဆည်းရန်
+                                + ထည့်ရန်
                             </button>
 
                         </div>

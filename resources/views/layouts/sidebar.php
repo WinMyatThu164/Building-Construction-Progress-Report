@@ -49,17 +49,17 @@ $isActive = static function (string $path) use ($currentPath): bool {
 
     </nav>
 
-    <!-- Review and Analysis -->
+    <!-- Data refinement -->
     <div class="menu-heading">
-        စစ်ဆေးခြင်းနှင့် သုံးသပ်ခြင်း
+        အချက်အလက်စီမံခန့်ခွဲမှု
     </div>
 
     <nav class="nav-menu">
 
-        <a href="/reviews/index.php"
-           class="nav-link <?= $isActive('/reviews/') ? 'active' : '' ?>">
-            <span class="nav-icon">✓</span>
-            အချက်အလက်စစ်ဆေးခြင်း
+        <a href="/refine/index.php"
+           class="nav-link <?= $isActive('/refine/') ? 'active' : '' ?>">
+            <span class="nav-icon">✦</span>
+            Refine အချက်အလက်ပြုပြင်ခြင်း
         </a>
 
         <a href="/reports/index.php"

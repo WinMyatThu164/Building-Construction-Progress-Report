@@ -246,7 +246,7 @@ $adminName = htmlspecialchars(
                 </div>
 
                 <a href="/projects/create.php" class="gold-button">
-                    + လုပ်ငန်းအသစ်ထည့်ရန်
+                    + ထည့်ရန်
                 </a>
 
             </div>

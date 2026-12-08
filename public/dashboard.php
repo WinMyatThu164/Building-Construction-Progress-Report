@@ -84,7 +84,7 @@ function projectStatusLabel(string $status): string
           href="/assets/css/dashboard.css">
 </head>
 
-<body>
+<body class="dashboard-page">
 
 <div class="app-layout">
 
@@ -198,7 +198,7 @@ function projectStatusLabel(string $status): string
 
                     <div class="stat-top">
                         <div class="stat-label">
-                            စစ်ဆေးရန်ကျန်ရှိမှု
+                            ဆုံးဖြတ်ချက်ချရန်ကျန်ရှိမှု
                         </div>
 
                         <div class="stat-icon icon-orange">!</div>
@@ -242,12 +242,12 @@ function projectStatusLabel(string $status): string
 
                         <a href="/projects/index.php"
                            class="action-link secondary">
-                            အချက်အလက်စစ်ဆေးရန်
+                            လုပ်ငန်းစာရင်းကြည့်ရန်
                         </a>
 
-                        <a href="/projects/index.php"
+                        <a href="/refine/index.php"
                            class="action-link secondary">
-                            အစီရင်ခံစာကြည့်ရန်
+                            Refine သို့သွားရန်
                         </a>
 
                     </div>

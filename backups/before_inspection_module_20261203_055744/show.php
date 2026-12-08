@@ -34,6 +34,24 @@ if (!$project) {
     exit;
 }
 
+// Progress History
+$progressStmt = $pdo->prepare("
+    SELECT
+        id,
+        progress_date,
+        progress_percentage,
+        progress_description,
+        progress_remarks,
+        created_by,
+        created_at
+    FROM progress_records
+    WHERE project_id = :project_id
+    ORDER BY progress_date DESC, id DESC
+");
+
+$progressStmt->execute(['project_id' => $projectId]);
+$progressRecords = $progressStmt->fetchAll(PDO::FETCH_ASSOC);
+
 // Workflow CSRF
 if (empty($_SESSION['workflow_csrf'])) {
     $_SESSION['workflow_csrf'] = bin2hex(random_bytes(32));
@@ -85,7 +103,8 @@ $workflowFinished = $currentWorkflow === 'make_decision';
 $successMessages = [
     'created' => 'လုပ်ငန်းအသစ်ကို အောင်မြင်စွာ သိမ်းဆည်းပြီးပါပြီ။',
     'updated' => 'လုပ်ငန်းအချက်အလက်များ ပြင်ဆင်ပြီးပါပြီ။',
-    'workflow_updated' => 'Workflow အဆင့်ကို အောင်မြင်စွာ ပြောင်းလဲပြီးပါပြီ။'
+    'workflow_updated' => 'Workflow အဆင့်ကို အောင်မြင်စွာ ပြောင်းလဲပြီးပါပြီ။',
+    'progress_saved' => 'လုပ်ငန်းတိုးတက်မှုမှတ်တမ်းကို အောင်မြင်စွာ သိမ်းဆည်းပြီးပါပြီ။'
 ];
 
 $successMessage = '';
@@ -780,6 +799,75 @@ $createdDate = !empty($project['created_at'])
                         </div>
 
                     </div>
+
+                </div>
+
+            </section>
+
+            <!-- Progress History -->
+
+            <section class="detail-card">
+
+                <div class="detail-card-header">
+                    <h3>၄။ လုပ်ငန်းတိုးတက်မှု မှတ်တမ်းများ</h3>
+                </div>
+
+                <div class="detail-card-body">
+
+                    <div class="detail-actions">
+                        <a
+                            href="/progress/create.php?project_id=<?= (int)$projectId ?>"
+                            class="detail-btn primary"
+                        >
+                            + တိုးတက်မှုမှတ်တမ်းအသစ်
+                        </a>
+                    </div>
+
+                    <?php if (empty($progressRecords)): ?>
+
+                        <p>တိုးတက်မှုမှတ်တမ်း မရှိသေးပါ။</p>
+
+                    <?php else: ?>
+
+                        <?php foreach ($progressRecords as $record): ?>
+
+                            <div class="detail-item"
+                                 style="padding:18px 0;border-bottom:1px solid #eee;">
+
+                                <strong>
+                                    <?= e(date(
+                                        'd-m-Y',
+                                        strtotime($record['progress_date'])
+                                    )) ?>
+                                    —
+                                    <?= number_format(
+                                        (float)$record['progress_percentage'],
+                                        2
+                                    ) ?>%
+                                </strong>
+
+                                <?php if (!empty($record['progress_description'])): ?>
+                                    <p>
+                                        <?= nl2br(e($record['progress_description'])) ?>
+                                    </p>
+                                <?php endif; ?>
+
+                                <?php if (!empty($record['progress_remarks'])): ?>
+                                    <p>
+                                        <strong>မှတ်ချက်:</strong>
+                                        <?= nl2br(e($record['progress_remarks'])) ?>
+                                    </p>
+                                <?php endif; ?>
+
+                                <small>
+                                    မှတ်တမ်း ID: #<?= (int)$record['id'] ?>
+                                </small>
+
+                            </div>
+
+                        <?php endforeach; ?>
+
+                    <?php endif; ?>
 
                 </div>
 

@@ -1,0 +1,389 @@
+<?php
+
+require_once __DIR__ . '/../../app/config/app.php';
+require_once __DIR__ . '/../../app/config/database.php';
+require_once __DIR__ . '/../../app/middleware/AuthMiddleware.php';
+
+AuthMiddleware::check();
+
+function reportEscape($value): string
+{
+    return htmlspecialchars((string)($value ?? ''), ENT_QUOTES, 'UTF-8');
+}
+
+function reportProjectStatus($status): string
+{
+    $statuses = [
+        'planned' => 'စီစဉ်ဆဲ',
+        'ongoing' => 'ဆောင်ရွက်ဆဲ',
+        'completed' => 'ပြီးစီး',
+        'on_hold' => 'ခေတ္တရပ်ဆိုင်း',
+        'cancelled' => 'ပယ်ဖျက်',
+    ];
+
+    return $statuses[$status] ?? 'မသတ်မှတ်ရသေး';
+}
+
+function reportObservationType($type): string
+{
+    $types = [
+        'site_condition' => 'လုပ်ငန်းခွင်အခြေအနေ',
+        'issue' => 'ပြဿနာ',
+        'finding' => 'တွေ့ရှိချက်',
+    ];
+
+    return $types[$type] ?? $type;
+}
+
+$reportError = null;
+
+$summary = [
+    'projects' => 0,
+    'inspections' => 0,
+    'observations' => 0,
+    'progress' => 0,
+];
+
+$inspectionStats = [];
+$observationStats = [];
+$projects = [];
+$recentProgress = [];
+
+try {
+    $summaryQuery = $pdo->query("
+        SELECT
+            COUNT(*) AS total_projects,
+            COALESCE(AVG(completion_percentage), 0) AS average_progress
+        FROM projects
+        WHERE workflow_status = 'report_analyze'
+    ");
+
+    $summaryData = $summaryQuery->fetch(PDO::FETCH_ASSOC);
+
+    $summary['projects'] = (int)($summaryData['total_projects'] ?? 0);
+    $summary['progress'] = round((float)($summaryData['average_progress'] ?? 0), 1);
+
+    $inspectionQuery = $pdo->query("
+        SELECT COUNT(si.id)
+        FROM site_inspections si
+        INNER JOIN projects p ON p.id = si.project_id
+        WHERE p.workflow_status = 'report_analyze'
+    ");
+
+    $summary['inspections'] = (int)$inspectionQuery->fetchColumn();
+
+    $observationQuery = $pdo->query("
+        SELECT COUNT(so.id)
+        FROM site_observations so
+        INNER JOIN site_inspections si ON si.id = so.inspection_id
+        INNER JOIN projects p ON p.id = si.project_id
+        WHERE p.workflow_status = 'report_analyze'
+    ");
+
+    $summary['observations'] = (int)$observationQuery->fetchColumn();
+
+    $inspectionStatsQuery = $pdo->query("
+        SELECT
+            si.inspection_status,
+            COUNT(*) AS total
+        FROM site_inspections si
+        INNER JOIN projects p ON p.id = si.project_id
+        WHERE p.workflow_status = 'report_analyze'
+        GROUP BY si.inspection_status
+    ");
+
+    $inspectionStats = $inspectionStatsQuery->fetchAll(PDO::FETCH_ASSOC);
+
+    $observationStatsQuery = $pdo->query("
+        SELECT
+            so.observation_type,
+            so.resolution_status,
+            COUNT(*) AS total
+        FROM site_observations so
+        INNER JOIN site_inspections si ON si.id = so.inspection_id
+        INNER JOIN projects p ON p.id = si.project_id
+        WHERE p.workflow_status = 'report_analyze'
+        GROUP BY so.observation_type, so.resolution_status
+    ");
+
+    $observationStats = $observationStatsQuery->fetchAll(PDO::FETCH_ASSOC);
+
+    $projectsQuery = $pdo->query("
+        SELECT
+            p.id,
+            p.project_code,
+            p.project_name,
+            p.project_status,
+            p.completion_percentage,
+            p.location,
+            p.start_date,
+            p.end_date
+        FROM projects p
+        WHERE p.workflow_status = 'report_analyze'
+        ORDER BY p.updated_at DESC
+    ");
+
+    $projects = $projectsQuery->fetchAll(PDO::FETCH_ASSOC);
+
+    $progressQuery = $pdo->query("
+        SELECT
+            pr.progress_date,
+            pr.progress_percentage,
+            pr.progress_description,
+            p.project_code,
+            p.project_name
+        FROM progress_records pr
+        INNER JOIN projects p ON p.id = pr.project_id
+        WHERE p.workflow_status = 'report_analyze'
+        ORDER BY pr.progress_date DESC, pr.id DESC
+        LIMIT 5
+    ");
+
+    $recentProgress = $progressQuery->fetchAll(PDO::FETCH_ASSOC);
+
+} catch (PDOException $e) {
+    error_log('Report page error: ' . $e->getMessage());
+    $reportError = 'အစီရင်ခံစာအချက်အလက်များ ရယူရာတွင် အမှားတစ်ခု ဖြစ်ပွားခဲ့သည်။';
+}
+
+require_once APP_ROOT . '/resources/views/layouts/sidebar.php';
+
+?>
+
+<link rel="stylesheet" href="/assets/css/dashboard.css">
+<link rel="stylesheet" href="/assets/css/reports.css">
+
+<div class="main-wrapper">
+
+    <header class="topbar">
+        <div>
+            <h2>အစီရင်ခံစာနှင့် သုံးသပ်ချက်</h2>
+            <p>စီမံကိန်းအချက်အလက်များကို စုစည်းလေ့လာခြင်း</p>
+        </div>
+    </header>
+
+    <main class="content">
+
+        <section class="report-welcome">
+            <div>
+                <span class="report-eyebrow">REPORT & ANALYZE</span>
+                <h1>အစီရင်ခံစာနှင့် အချက်အလက်သုံးသပ်ခြင်း</h1>
+                <p>
+                    စီမံကိန်းတိုးတက်မှု၊ လုပ်ငန်းခွင်စစ်ဆေးမှုနှင့်
+                    တွေ့ရှိချက်များကို စုစည်းသုံးသပ်နိုင်ပါသည်။
+                </p>
+            </div>
+        </section>
+
+        <?php if ($reportError): ?>
+            <div class="report-error">
+                <?= reportEscape($reportError) ?>
+            </div>
+        <?php endif; ?>
+
+        <section class="report-summary-grid">
+
+            <article class="report-summary-card">
+                <span>အစီရင်ခံနိုင်သော စီမံကိန်း</span>
+                <strong><?= number_format($summary['projects']) ?></strong>
+                <small>Report & Analyze အဆင့်</small>
+            </article>
+
+            <article class="report-summary-card">
+                <span>လုပ်ငန်းခွင်စစ်ဆေးမှု</span>
+                <strong><?= number_format($summary['inspections']) ?></strong>
+                <small>စုစုပေါင်း စစ်ဆေးမှုမှတ်တမ်း</small>
+            </article>
+
+            <article class="report-summary-card">
+                <span>တွေ့ရှိချက်နှင့် မှတ်တမ်းများ</span>
+                <strong><?= number_format($summary['observations']) ?></strong>
+                <small>လုပ်ငန်းခွင်အချက်အလက်များ</small>
+            </article>
+
+            <article class="report-summary-card">
+                <span>ပျမ်းမျှ တိုးတက်မှု</span>
+                <strong><?= number_format($summary['progress'], 1) ?>%</strong>
+                <small>စီမံကိန်းအားလုံး၏ ပျမ်းမျှ</small>
+            </article>
+
+        </section>
+
+        <section class="report-section">
+            <div class="report-section-heading">
+                <div>
+                    <h2>လုပ်ငန်းခွင်စစ်ဆေးမှု အခြေအနေ</h2>
+                    <p>စစ်ဆေးမှုမှတ်တမ်းများကို အခြေအနေအလိုက် ကြည့်ရှုခြင်း</p>
+                </div>
+            </div>
+
+            <div class="report-analysis-card">
+                <?php if (empty($inspectionStats)): ?>
+                    <p class="report-empty">စစ်ဆေးမှုမှတ်တမ်း မရှိသေးပါ။</p>
+                <?php else: ?>
+                    <?php foreach ($inspectionStats as $item): ?>
+                        <?php
+                        $statusLabels = [
+                            'pending' => 'စစ်ဆေးရန်',
+                            'completed' => 'ပြီးစီး',
+                            'needs_attention' => 'အထူးဂရုပြုရန်',
+                        ];
+
+                        $label = $statusLabels[$item['inspection_status']]
+                            ?? $item['inspection_status'];
+
+                        $total = (int)$item['total'];
+                        $percentage = $summary['inspections'] > 0
+                            ? ($total / $summary['inspections']) * 100
+                            : 0;
+                        ?>
+                        <div class="report-bar-row">
+                            <div class="report-bar-label">
+                                <span><?= reportEscape($label) ?></span>
+                                <strong><?= number_format($total) ?></strong>
+                            </div>
+                            <div class="report-bar-track">
+                                <div class="report-bar-fill" style="width: <?= min(100, $percentage) ?>%"></div>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </div>
+        </section>
+
+        <section class="report-section">
+            <div class="report-section-heading">
+                <div>
+                    <h2>တွေ့ရှိချက်များ သုံးသပ်ချက်</h2>
+                    <p>လုပ်ငန်းခွင်အခြေအနေ၊ ပြဿနာနှင့် တွေ့ရှိချက်များ</p>
+                </div>
+            </div>
+
+            <div class="report-table-wrapper">
+                <table class="report-table">
+                    <thead>
+                        <tr>
+                            <th>အမျိုးအစား</th>
+                            <th>ဖြေရှင်းမှုအခြေအနေ</th>
+                            <th>အရေအတွက်</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (empty($observationStats)): ?>
+                            <tr>
+                                <td colspan="3" class="report-empty">
+                                    တွေ့ရှိချက်မှတ်တမ်း မရှိသေးပါ။
+                                </td>
+                            </tr>
+                        <?php else: ?>
+                            <?php foreach ($observationStats as $item): ?>
+                                <?php
+                                $resolutionLabels = [
+                                    'open' => 'မဖြေရှင်းရသေး',
+                                    'in_progress' => 'ဆောင်ရွက်ဆဲ',
+                                    'resolved' => 'ဖြေရှင်းပြီး',
+                                ];
+                                ?>
+                                <tr>
+                                    <td><?= reportEscape(reportObservationType($item['observation_type'])) ?></td>
+                                    <td><?= reportEscape($resolutionLabels[$item['resolution_status']] ?? $item['resolution_status']) ?></td>
+                                    <td><?= number_format((int)$item['total']) ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="report-section">
+            <div class="report-section-heading">
+                <div>
+                    <h2>စီမံကိန်းအစီရင်ခံစာ</h2>
+                    <p>Report & Analyze အဆင့်သို့ ရောက်ရှိနေသော စီမံကိန်းများ</p>
+                </div>
+            </div>
+
+            <div class="report-table-wrapper">
+                <table class="report-table">
+                    <thead>
+                        <tr>
+                            <th>စီမံကိန်းကုဒ်</th>
+                            <th>စီမံကိန်းအမည်</th>
+                            <th>အခြေအနေ</th>
+                            <th>တိုးတက်မှု</th>
+                            <th>တည်နေရာ</th>
+                            <th>အသေးစိတ်</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (empty($projects)): ?>
+                            <tr>
+                                <td colspan="6" class="report-empty">
+                                    အစီရင်ခံနိုင်သော စီမံကိန်း မရှိသေးပါ။
+                                </td>
+                            </tr>
+                        <?php else: ?>
+                            <?php foreach ($projects as $project): ?>
+                                <tr>
+                                    <td><?= reportEscape($project['project_code']) ?></td>
+                                    <td><?= reportEscape($project['project_name']) ?></td>
+                                    <td><?= reportEscape(reportProjectStatus($project['project_status'])) ?></td>
+                                    <td><?= number_format((float)$project['completion_percentage'], 1) ?>%</td>
+                                    <td><?= reportEscape($project['location'] ?: '—') ?></td>
+                                    <td>
+                                        <a class="report-view-link"
+                                           href="/projects/show.php?id=<?= (int)$project['id'] ?>">
+                                            ကြည့်ရှုရန်
+                                        </a>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="report-section">
+            <div class="report-section-heading">
+                <div>
+                    <h2>နောက်ဆုံး တိုးတက်မှုမှတ်တမ်းများ</h2>
+                    <p>စီမံကိန်းတိုးတက်မှု နောက်ဆုံးမှတ်တမ်း ၅ ခု</p>
+                </div>
+            </div>
+
+            <div class="report-table-wrapper">
+                <table class="report-table">
+                    <thead>
+                        <tr>
+                            <th>ရက်စွဲ</th>
+                            <th>စီမံကိန်း</th>
+                            <th>တိုးတက်မှု</th>
+                            <th>ဖော်ပြချက်</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (empty($recentProgress)): ?>
+                            <tr>
+                                <td colspan="4" class="report-empty">
+                                    တိုးတက်မှုမှတ်တမ်း မရှိသေးပါ။
+                                </td>
+                            </tr>
+                        <?php else: ?>
+                            <?php foreach ($recentProgress as $record): ?>
+                                <tr>
+                                    <td><?= reportEscape($record['progress_date']) ?></td>
+                                    <td><?= reportEscape($record['project_code'] . ' - ' . $record['project_name']) ?></td>
+                                    <td><?= number_format((float)$record['progress_percentage'], 1) ?>%</td>
+                                    <td><?= reportEscape($record['progress_description'] ?: '—') ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+</div>

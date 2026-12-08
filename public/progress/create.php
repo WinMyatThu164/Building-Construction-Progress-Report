@@ -21,9 +21,21 @@ if (!$projectId || $projectId < 1) {
 }
 
 $stmt = $pdo->prepare("
-    SELECT id, project_code, project_name, completion_percentage
-    FROM projects
-    WHERE id = :id
+    SELECT
+        p.id,
+        p.project_code,
+        p.project_name,
+        p.completion_percentage,
+        d.developer_type,
+        d.developer_name,
+        d.pic_name,
+        d.pic_position,
+        d.pic_phone,
+        d.pic_email
+    FROM projects p
+    LEFT JOIN project_developers d
+        ON d.project_id = p.id
+    WHERE p.id = :id
 ");
 $stmt->execute(['id' => $projectId]);
 $project = $stmt->fetch();
@@ -186,6 +198,56 @@ if (!$project) {
                             ) ?>%
                         </strong>
                     </p>
+                </div>
+
+            </section>
+
+            <section class="progress-card">
+
+                <div class="progress-card-header">
+                    <h3>ဆောင်ရွက်သည့်အဖွဲ့ အချက်အလက်များ</h3>
+                </div>
+
+                <div class="progress-card-body">
+                    <div class="progress-form-grid">
+
+                        <div class="form-group">
+                            <label>ဆောင်ရွက်မှုပုံစံ</label>
+                            <input type="text" readonly
+                                value="<?= e($project['developer_type'] ?? '-') ?>">
+                        </div>
+
+                        <div class="form-group">
+                            <label>ဆောင်ရွက်သည့်အဖွဲ့အမည်</label>
+                            <input type="text" readonly
+                                value="<?= e($project['developer_name'] ?? '-') ?>">
+                        </div>
+
+                        <div class="form-group">
+                            <label>တာဝန်ခံအမည်</label>
+                            <input type="text" readonly
+                                value="<?= e($project['pic_name'] ?? '-') ?>">
+                        </div>
+
+                        <div class="form-group">
+                            <label>တာဝန်ခံရာထူး</label>
+                            <input type="text" readonly
+                                value="<?= e($project['pic_position'] ?? '-') ?>">
+                        </div>
+
+                        <div class="form-group">
+                            <label>ဖုန်းနံပါတ်</label>
+                            <input type="text" readonly
+                                value="<?= e($project['pic_phone'] ?? '-') ?>">
+                        </div>
+
+                        <div class="form-group">
+                            <label>အီးမေးလ်</label>
+                            <input type="text" readonly
+                                value="<?= e($project['pic_email'] ?? '-') ?>">
+                        </div>
+
+                    </div>
                 </div>
 
             </section>
