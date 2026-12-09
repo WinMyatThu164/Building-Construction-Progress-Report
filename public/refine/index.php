@@ -428,7 +428,7 @@ foreach ($projects as $project) {
         }
 
         .refine-table th {
-            background: #f8f6f0;
+            background: #eff6ff;
             color: #394150;
         }
 
@@ -448,7 +448,7 @@ foreach ($projects as $project) {
         }
 
         .refine-form button {
-            background: #b89550;
+            background: #2563eb;
             color: white;
             border: none;
             padding: 10px 18px;
@@ -521,7 +521,7 @@ foreach ($projects as $project) {
 
         .progress-fill {
             height: 100%;
-            background: #b89550;
+            background: #2563eb;
         }
 
         .refine-empty {

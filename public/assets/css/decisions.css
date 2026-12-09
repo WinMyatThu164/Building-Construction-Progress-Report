@@ -28,7 +28,7 @@
     align-items: center;
     justify-content: center;
     padding: 12px 19px;
-    background: #b89545;
+    background: #2563eb;
     color: #fff;
     border-radius: 7px;
     text-decoration: none;
@@ -39,7 +39,7 @@
 }
 
 .decision-create-btn:hover {
-    background: #92713a;
+    background: #1d4ed8;
 }
 
 .decision-stats {
@@ -54,7 +54,7 @@
     border: 1px solid #e9ebef;
     border-radius: 9px;
     padding: 19px;
-    border-top: 3px solid #b89545;
+    border-top: 3px solid #2563eb;
 }
 
 .decision-stat-card span {
@@ -121,8 +121,8 @@
 }
 
 .decision-count {
-    color: #92713a;
-    background: #f5eedf;
+    color: #1d4ed8;
+    background: #dbeafe;
     padding: 7px 12px;
     border-radius: 6px;
     font-size: 12px;
@@ -163,14 +163,14 @@
     padding: 0 17px;
     border: none;
     border-radius: 6px;
-    background: #17243a;
+    background: #2563eb;
     color: #fff;
     cursor: pointer;
     font-size: 12px;
 }
 
 .decision-filter a {
-    color: #92713a;
+    color: #1d4ed8;
     font-size: 12px;
     text-decoration: none;
 }
@@ -196,7 +196,7 @@
 }
 
 .decision-table th {
-    background: #f8f6f0;
+    background: #eff6ff;
     color: #394150;
     font-weight: 600;
 }
@@ -271,7 +271,7 @@
 
 .empty-icon {
     font-size: 38px;
-    color: #b89545;
+    color: #2563eb;
     margin-bottom: 12px;
 }
 
@@ -359,7 +359,7 @@
 }
 
 .decision-breadcrumb a {
-    color: #92713a;
+    color: #1d4ed8;
     text-decoration: none;
 }
 
@@ -405,7 +405,7 @@
     color: #17243a;
     font-size: 15px;
     padding-left: 12px;
-    border-left: 3px solid #b89545;
+    border-left: 3px solid #2563eb;
 }
 
 .decision-form-grid {
@@ -464,16 +464,16 @@
 .decision-field input:focus,
 .decision-field select:focus,
 .decision-field textarea:focus {
-    border-color: #b89545;
-    box-shadow: 0 0 0 3px rgba(184, 149, 69, .12);
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, .12);
 }
 
 .decision-form-note {
     margin-top: 20px;
     padding: 13px 15px;
     border-radius: 6px;
-    background: #f8f6f0;
-    color: #75613a;
+    background: #eff6ff;
+    color: #365777;
     font-size: 12px;
     line-height: 1.7;
 }
@@ -511,13 +511,13 @@
 .decision-save-btn,
 .decision-back-btn {
     border: none;
-    background: #b89545;
+    background: #2563eb;
     color: #fff;
 }
 
 .decision-save-btn:hover,
 .decision-back-btn:hover {
-    background: #92713a;
+    background: #1d4ed8;
 }
 
 .decision-no-project {
@@ -584,7 +584,7 @@
 }
 
 .decision-title-link:hover {
-    color: #b89545;
+    color: #2563eb;
     text-decoration: underline;
 }
 
@@ -607,7 +607,7 @@
 }
 
 .decision-breadcrumb a {
-    color: #92713a;
+    color: #1d4ed8;
     text-decoration: none;
 }
 
@@ -626,13 +626,13 @@
     gap: 20px;
     padding: 28px 30px;
     border-bottom: 1px solid #eeeae2;
-    background: #fdfcf9;
+    background: #f8fbff;
 }
 
 .decision-detail-id {
     display: inline-block;
     margin-bottom: 9px;
-    color: #a48645;
+    color: #2563eb;
     font-size: 11px;
     font-weight: 700;
     letter-spacing: .4px;
@@ -690,8 +690,8 @@
 }
 
 .decision-detail-text.important {
-    border-left: 3px solid #b89545;
-    background: #fbf9f3;
+    border-left: 3px solid #2563eb;
+    background: #eff6ff;
     color: #344156;
     font-weight: 600;
 }
@@ -730,7 +730,7 @@
     gap: 12px;
     padding: 20px 30px;
     border-top: 1px solid #eeeae2;
-    background: #fdfcf9;
+    background: #f8fbff;
 }
 
 @media (max-width: 700px) {
@@ -778,7 +778,7 @@
     padding: 20px;
     border: 1px solid #eeeae2;
     border-radius: 9px;
-    background: #fdfcf9;
+    background: #f8fbff;
 }
 
 .decision-update-field {
@@ -810,8 +810,8 @@
 
 .decision-update-field select:focus,
 .decision-update-field textarea:focus {
-    border-color: #b89545;
-    box-shadow: 0 0 0 3px rgba(184, 149, 69, .10);
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, .10);
 }
 
 .decision-update-field textarea {
@@ -825,7 +825,7 @@
     padding: 12px 22px;
     border: none;
     border-radius: 7px;
-    background: #b89545;
+    background: #2563eb;
     color: #fff;
     font-family: inherit;
     font-size: 13px;
@@ -835,7 +835,7 @@
 }
 
 .decision-update-btn:hover {
-    background: #92713a;
+    background: #1d4ed8;
 }
 
 .decision-update-alert {
@@ -897,13 +897,13 @@
 }
 
 .decision-action-btn.view {
-    color: #2563a6;
-    background: #eaf2fc;
+    color: #713f12;
+    background: #facc15;
 }
 
 .decision-action-btn.edit {
-    color: #92713a;
-    background: #f8f1df;
+    color: #fff;
+    background: #2563eb;
 }
 
 .decision-action-btn.delete {

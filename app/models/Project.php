@@ -311,6 +311,36 @@ class Project
     }
 
     /**
+     * Get All Projects with Valid Coordinates for Google Maps
+     */
+    public function getAllWithCoordinates(): array
+    {
+        $sql = "
+            SELECT
+                id,
+                project_code,
+                project_name,
+                location,
+                latitude,
+                longitude,
+                project_status,
+                completion_percentage
+            FROM projects
+            WHERE
+                latitude IS NOT NULL
+                AND longitude IS NOT NULL
+                AND latitude BETWEEN -90 AND 90
+                AND longitude BETWEEN -180 AND 180
+            ORDER BY created_at DESC, id DESC
+        ";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
      * Count Projects
      */
     public function countAll(string $search = ''): int

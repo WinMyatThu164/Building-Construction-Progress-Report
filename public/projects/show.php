@@ -81,11 +81,17 @@ $inspectionStmt = $pdo->prepare("
 $inspectionStmt->execute(['project_id' => $projectId]);
 $inspectionRecords = $inspectionStmt->fetchAll(PDO::FETCH_ASSOC);
 
-$inspectionStatusLabels = [
-    'pending' => 'စစ်ဆေးရန်ကျန်ရှိ',
-    'completed' => 'စစ်ဆေးပြီး',
-    'needs_attention' => 'အထူးဂရုပြုရန်လိုအပ်'
-];
+$inspectionStatusLabels = $language === 'en'
+    ? [
+        'pending' => 'Pending',
+        'completed' => 'Completed',
+        'needs_attention' => 'Needs Attention'
+    ]
+    : [
+        'pending' => 'စစ်ဆေးရန်ကျန်ရှိ',
+        'completed' => 'စစ်ဆေးပြီး',
+        'needs_attention' => 'အထူးဂရုပြုရန်လိုအပ်'
+    ];
 
 
 // Workflow CSRF
@@ -98,24 +104,19 @@ $csrfToken = $_SESSION['workflow_csrf'];
 $adminName = e($_SESSION['admin_name'] ?? 'Admin');
 
 // Workflow stages
-$workflowStages = [
-    'collect_store' => [
-        'title' => 'အချက်အလက်စုဆောင်းခြင်းနှင့် သိမ်းဆည်းခြင်း',
-        'subtitle' => 'Collect & Store'
-    ],
-    'refine' => [
-        'title' => 'အချက်အလက်များ ပြန်လည်စစ်ဆေးပြုပြင်ခြင်း',
-        'subtitle' => 'Refine'
-    ],
-    'report_analyze' => [
-        'title' => 'အစီရင်ခံစာပြုစုခြင်းနှင့် သုံးသပ်ခြင်း',
-        'subtitle' => 'Report & Analyze'
-    ],
-    'make_decision' => [
-        'title' => 'စီမံခန့်ခွဲမှုဆုံးဖြတ်ချက်ချမှတ်ခြင်း',
-        'subtitle' => 'Make Decision'
+$workflowStages = $language === 'en'
+    ? [
+        'collect_store' => ['title' => 'Collect & Store', 'subtitle' => 'Collect & Store'],
+        'refine' => ['title' => 'Refine', 'subtitle' => 'Refine'],
+        'report_analyze' => ['title' => 'Report & Analyze', 'subtitle' => 'Report & Analyze'],
+        'make_decision' => ['title' => 'Make Decision', 'subtitle' => 'Make Decision']
     ]
-];
+    : [
+        'collect_store' => ['title' => 'အချက်အလက်စုဆောင်းခြင်းနှင့် သိမ်းဆည်းခြင်း', 'subtitle' => 'Collect & Store'],
+        'refine' => ['title' => 'အချက်အလက်များ ပြန်လည်စစ်ဆေးပြုပြင်ခြင်း', 'subtitle' => 'Refine'],
+        'report_analyze' => ['title' => 'အစီရင်ခံစာပြုစုခြင်းနှင့် သုံးသပ်ခြင်း', 'subtitle' => 'Report & Analyze'],
+        'make_decision' => ['title' => 'စီမံခန့်ခွဲမှုဆုံးဖြတ်ချက်ချမှတ်ခြင်း', 'subtitle' => 'Make Decision']
+    ];
 
 $currentWorkflow = $project['workflow_status'] ?? 'collect_store';
 if ($currentWorkflow === 'draft') {
@@ -202,7 +203,7 @@ $createdDate = !empty($project['created_at'])
 
 ?>
 <!DOCTYPE html>
-<html lang="my">
+<html lang="<?= $language === 'en' ? 'en' : 'my' ?>">
 <head>
 
     <meta charset="UTF-8">
@@ -233,7 +234,7 @@ $createdDate = !empty($project['created_at'])
         }
 
         .detail-breadcrumb a {
-            color: #92713a;
+            color: #1d4ed8;
             text-decoration: none;
         }
 
@@ -274,13 +275,15 @@ $createdDate = !empty($project['created_at'])
         }
 
         .detail-btn.primary {
-            background: #b89550;
+            background: #2563eb;
             color: white;
-            border-color: #b89550;
+            border-color: #2563eb;
         }
 
         .detail-btn.danger {
+            background: #fff0ef;
             color: #c0392b;
+            border-color: #f2c5c1;
         }
 
         .detail-alert {
@@ -363,13 +366,13 @@ $createdDate = !empty($project['created_at'])
         }
 
         .workflow-stage.completed {
-            border-color: #b89550;
-            background: #f8f3e9;
+            border-color: #2563eb;
+            background: #eff6ff;
         }
 
         .workflow-stage.current {
-            border: 2px solid #b89550;
-            background: #fffdf8;
+            border: 2px solid #2563eb;
+            background: #f8fbff;
         }
 
         .workflow-number {
@@ -387,7 +390,7 @@ $createdDate = !empty($project['created_at'])
 
         .workflow-stage.completed .workflow-number,
         .workflow-stage.current .workflow-number {
-            background: #b89550;
+            background: #2563eb;
             color: white;
         }
 
@@ -406,7 +409,7 @@ $createdDate = !empty($project['created_at'])
         .workflow-action {
             margin-top: 22px;
             padding: 20px;
-            background: #f8f3e9;
+            background: #eff6ff;
             border-radius: 9px;
         }
 
@@ -419,14 +422,14 @@ $createdDate = !empty($project['created_at'])
             border: none;
             border-radius: 7px;
             padding: 13px 20px;
-            background: #b89550;
+            background: #2563eb;
             color: white;
             font-size: 13px;
             cursor: pointer;
         }
 
         .workflow-next-btn:hover {
-            background: #92713a;
+            background: #1d4ed8;
         }
 
         .workflow-finished {
@@ -477,7 +480,7 @@ $createdDate = !empty($project['created_at'])
         <header class="topbar">
 
             <div>
-                <div class="page-heading">လုပ်ငန်းအသေးစိတ်</div>
+                <div class="page-heading"><?= htmlspecialchars(__t('project_detail'), ENT_QUOTES, 'UTF-8') ?></div>
 
                 <div class="page-subtitle">
                     Building Construction Management System
@@ -510,11 +513,11 @@ $createdDate = !empty($project['created_at'])
 
                 <span>/</span>
 
-                <a href="/projects/index.php">လုပ်ငန်းများ</a>
+                <a href="/projects/index.php"><?= htmlspecialchars(__t('projects'), ENT_QUOTES, 'UTF-8') ?></a>
 
                 <span>/</span>
 
-                <strong>လုပ်ငန်းအသေးစိတ်</strong>
+                <strong><?= htmlspecialchars(__t('project_detail'), ENT_QUOTES, 'UTF-8') ?></strong>
 
             </div>
 
@@ -555,21 +558,21 @@ $createdDate = !empty($project['created_at'])
                         href="/projects/index.php"
                         class="detail-btn"
                     >
-                        နောက်သို့
+                        <?= htmlspecialchars(__t('back'), ENT_QUOTES, 'UTF-8') ?>
                     </a>
 
                     <a
                         href="/projects/edit.php?id=<?= (int)$projectId ?>"
                         class="detail-btn primary"
                     >
-                        ပြင်ရန်
+                        <?= htmlspecialchars(__t('edit'), ENT_QUOTES, 'UTF-8') ?>
                     </a>
 
                     <a
                         href="/projects/delete.php?id=<?= (int)$projectId ?>"
                         class="detail-btn danger"
                     >
-                        ဖျက်ရန်
+                        <?= htmlspecialchars(__t('delete'), ENT_QUOTES, 'UTF-8') ?>
                     </a>
 
                 </div>
@@ -581,7 +584,7 @@ $createdDate = !empty($project['created_at'])
             <section class="detail-card">
 
                 <div class="detail-card-header">
-                    <h3>လုပ်ငန်းဆောင်ရွက်မှု အဆင့် ၄ ဆင့်</h3>
+                    <h3><?= htmlspecialchars(__t('workflow_title'), ENT_QUOTES, 'UTF-8') ?></h3>
                 </div>
 
                 <div class="detail-card-body">
@@ -707,7 +710,7 @@ $createdDate = !empty($project['created_at'])
                                     type="submit"
                                     class="workflow-next-btn"
                                 >
-                                    နောက်အဆင့်သို့ ဆက်သွားမည် →
+                                    <?= htmlspecialchars(__t('next_stage'), ENT_QUOTES, 'UTF-8') ?> →
                                 </button>
 
                             </form>

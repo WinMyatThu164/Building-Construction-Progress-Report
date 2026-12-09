@@ -165,7 +165,7 @@ $observations = $observationStmt->fetchAll(PDO::FETCH_ASSOC);
         }
 
         .primary {
-            background: #b89550;
+            background: #2563eb;
             color: white;
         }
 

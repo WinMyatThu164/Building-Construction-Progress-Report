@@ -191,7 +191,7 @@ $pageTitle = $isCreateMode ? $section['form_title'] : $section['title'];
             padding: 11px 18px;
             border: 0;
             border-radius: 7px;
-            background: #b89550;
+            background: #2563eb;
             color: #fff;
             text-decoration: none;
             cursor: pointer;
@@ -199,7 +199,7 @@ $pageTitle = $isCreateMode ? $section['form_title'] : $section['title'];
         }
 
         .gold-button:hover {
-            background: #92713a;
+            background: #1d4ed8;
         }
 
         .project-table-panel {
@@ -224,12 +224,12 @@ $pageTitle = $isCreateMode ? $section['form_title'] : $section['title'];
         }
 
         .project-table th {
-            background: #faf8f3;
-            color: #68532e;
+            background: #eff6ff;
+            color: #173a65;
         }
 
         .project-table tr:hover td {
-            background: #fcfbf8;
+            background: #f8fbff;
         }
 
         .empty-projects {
@@ -260,7 +260,7 @@ $pageTitle = $isCreateMode ? $section['form_title'] : $section['title'];
         }
 
         .project-pagination .current {
-            background: #b89550;
+            background: #2563eb;
             color: #fff;
         }
 
@@ -277,7 +277,7 @@ $pageTitle = $isCreateMode ? $section['form_title'] : $section['title'];
             padding: 10px 14px;
             border: 0;
             border-radius: 7px;
-            background: #b89550;
+            background: #2563eb;
             color: #fff;
             text-decoration: none;
             cursor: pointer;
@@ -286,7 +286,7 @@ $pageTitle = $isCreateMode ? $section['form_title'] : $section['title'];
         .selected-project {
             margin-bottom: 20px;
             padding: 16px 20px;
-            background: #f8f3e9;
+            background: #eff6ff;
             border-radius: 8px;
         }
 
@@ -335,7 +335,7 @@ $pageTitle = $isCreateMode ? $section['form_title'] : $section['title'];
         }
 
         .information-actions button {
-            background: #b89550;
+            background: #2563eb;
             color: #fff;
         }
 
@@ -343,7 +343,7 @@ $pageTitle = $isCreateMode ? $section['form_title'] : $section['title'];
             margin-bottom: 18px;
             padding: 14px 18px;
             border-radius: 7px;
-            background: #f8f3e9;
+            background: #eff6ff;
         }
 
         .information-notice.error {

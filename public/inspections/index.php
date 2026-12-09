@@ -114,7 +114,7 @@ $statusLabels = [
         .inspection-btn {
             display: inline-block;
             padding: 11px 17px;
-            background: #b89550;
+            background: #2563eb;
             color: #fff;
             border-radius: 7px;
             text-decoration: none;
@@ -122,8 +122,18 @@ $statusLabels = [
         }
 
         .inspection-btn.secondary {
-            background: #eef0f3;
-            color: #333;
+            background: #eff6ff;
+            color: #1d4ed8;
+        }
+
+        .inspection-btn.view {
+            background: #facc15;
+            color: #713f12;
+        }
+
+        .inspection-btn.edit {
+            background: #2563eb;
+            color: #fff;
         }
 
         .inspection-btn.danger {
@@ -150,8 +160,8 @@ $statusLabels = [
             display: inline-block;
             padding: 6px 11px;
             border-radius: 20px;
-            background: #f8f3e9;
-            color: #92713a;
+            background: #eff6ff;
+            color: #1d4ed8;
             font-size: 12px;
         }
 
@@ -280,13 +290,13 @@ $statusLabels = [
                         <div class="inspection-actions">
                             <a
                                 href="/inspections/show.php?id=<?= (int)$inspection['id'] ?>"
-                                class="inspection-btn secondary"
+                                class="inspection-btn view"
                             >
                                 အသေးစိတ်ကြည့်ရန်
                             </a>
                             <a
                                 href="/inspections/edit.php?id=<?= (int)$inspection['id'] ?>"
-                                class="inspection-btn"
+                                class="inspection-btn edit"
                             >
                                 ပြင်ဆင်ရန်
                             </a>

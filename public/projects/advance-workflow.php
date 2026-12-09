@@ -44,7 +44,9 @@ if (
     !hash_equals($_SESSION['workflow_csrf'], $csrfToken)
 ) {
     http_response_code(403);
-    exit('Security verification failed. Please go back and try again.');
+    exit($language === 'en'
+        ? 'Security verification failed. Please go back and try again.'
+        : 'လုံခြုံရေးစစ်ဆေးမှု မအောင်မြင်ပါ။ ပြန်သွား၍ ထပ်မံကြိုးစားပါ။');
 }
 
 /*

@@ -132,7 +132,7 @@ if (!$project) {
         }
 
         .progress-btn.primary {
-            background: #b89550;
+            background: #2563eb;
             color: white;
         }
 

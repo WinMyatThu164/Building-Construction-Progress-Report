@@ -207,7 +207,7 @@ $resolutionLabels = [
         }
 
         .primary {
-            background: #b89550;
+            background: #2563eb;
             color: #fff;
         }
 
@@ -501,7 +501,7 @@ $resolutionLabels = [
 
                 <a
                     href="/inspections/edit.php?id=<?= (int)$inspectionId ?>"
-                    class="inspection-btn secondary"
+                    class="inspection-btn primary"
                 >
                     ပြင်ဆင်ရန်
                 </a>

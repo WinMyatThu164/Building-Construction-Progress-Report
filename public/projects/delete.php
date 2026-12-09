@@ -121,7 +121,7 @@ $adminName = deleteEscape($_SESSION['admin_name'] ?? 'Admin');
         .delete-warning {
             padding: 16px;
             background: #fff8e9;
-            border-left: 4px solid #b89550;
+            border-left: 4px solid #2563eb;
             margin: 22px 0;
             font-size: 13px;
             line-height: 1.8;

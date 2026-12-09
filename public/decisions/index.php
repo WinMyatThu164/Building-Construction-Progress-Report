@@ -155,10 +155,10 @@ $adminName = e($_SESSION['admin_name'] ?? 'Admin');
     <title>စီမံခန့်ခွဲမှု ဆုံးဖြတ်ချက်များ | BCMS</title>
 
     <link rel="stylesheet"
-          href="/assets/css/dashboard.css">
+          href="/assets/css/dashboard.css?v=20261209-blue">
 
     <link rel="stylesheet"
-          href="/assets/css/decisions.css">
+          href="/assets/css/decisions.css?v=20261209-blue">
 
 </head>
 

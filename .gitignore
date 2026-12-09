@@ -1,2 +1,5 @@
 *.bak*
 *.workflow-backup
+
+# Google Maps API configuration
+/app/config/google-maps.php

@@ -1,0 +1,224 @@
+(function () {
+    'use strict';
+
+    const mapElement = document.getElementById('projectMap');
+
+    if (!mapElement || typeof L === 'undefined') {
+        return;
+    }
+
+    const projects = Array.isArray(window.BCMS_PROJECTS)
+        ? window.BCMS_PROJECTS
+        : [];
+
+    const statusLabels = window.BCMS_STATUS_LABELS || {};
+
+    // Myanmar geographical bounds
+    const MYANMAR_BOUNDS = L.latLngBounds(
+        [9.75, 92.15],
+        [28.55, 101.20]
+    );
+
+    // Allow a small margin around Myanmar
+    const OUTER_BOUNDS = L.latLngBounds(
+        [8.8, 91.2],
+        [29.5, 102.2]
+    );
+
+    const defaultCenter = [19.15, 96.65];
+
+    // Create map
+    const map = L.map('projectMap', {
+        scrollWheelZoom: true,
+        zoomControl: true,
+        minZoom: 5,
+        maxZoom: 18,
+        maxBounds: OUTER_BOUNDS,
+        maxBoundsViscosity: 1.0
+    });
+
+    // OpenStreetMap
+    L.tileLayer(
+        'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+        {
+            minZoom: 5,
+            maxZoom: 19,
+            attribution:
+                '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        }
+    ).addTo(map);
+
+    // Status colors
+    const markerColors = {
+        planned: '#e0ae26',
+        ongoing: '#1688ed',
+        completed: '#13ae78',
+        on_hold: '#ff941f',
+        cancelled: '#ed4545'
+    };
+
+    function escapeHTML(value) {
+        return String(value ?? '').replace(/[&<>"']/g, function (character) {
+            const entities = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+
+            return entities[character];
+        });
+    }
+
+    // Myanmar country focus
+    function focusMyanmar() {
+        map.fitBounds(MYANMAR_BOUNDS, {
+            padding: [18, 18],
+            animate: true,
+            duration: 0.6
+        });
+
+        // Prevent zooming out beyond the initial country view
+        map.setMinZoom(map.getZoom());
+    }
+
+    // Project markers
+    const markerGroup = L.featureGroup().addTo(map);
+
+    projects.forEach(function (project) {
+        const latitude = Number(project.latitude);
+        const longitude = Number(project.longitude);
+
+        if (
+            !Number.isFinite(latitude) ||
+            !Number.isFinite(longitude) ||
+            latitude < -90 ||
+            latitude > 90 ||
+            longitude < -180 ||
+            longitude > 180
+        ) {
+            return;
+        }
+
+        const status = String(project.project_status || '');
+
+        const color = markerColors[status] || '#17243a';
+
+        const statusLabel =
+            statusLabels[status] || status || 'မသတ်မှတ်ရသေးပါ';
+
+        const progress = Number(project.completion_percentage);
+
+        const safeProgress = Number.isFinite(progress)
+            ? Math.min(100, Math.max(0, progress))
+            : 0;
+
+        // Popup
+        const popupContent = `
+            <div class="map-popup">
+
+                <div class="map-popup-code">
+                    ${escapeHTML(project.project_code)}
+                </div>
+
+                <div class="map-popup-name">
+                    ${escapeHTML(project.project_name)}
+                </div>
+
+                <div class="map-popup-detail">
+                    တည်နေရာ - ${escapeHTML(project.location || 'မရှိပါ')}
+                </div>
+
+                <div class="map-popup-detail">
+                    အခြေအနေ - ${escapeHTML(statusLabel)}
+                </div>
+
+                <div class="map-popup-detail">
+                    ပြီးစီးမှု - ${safeProgress}%
+                </div>
+
+                <a
+                    class="map-popup-link"
+                    href="/projects/show.php?id=${encodeURIComponent(project.id)}"
+                >
+                    အသေးစိတ်ကြည့်ရန်
+                </a>
+
+            </div>
+        `;
+
+        // Large circular marker
+        const marker = L.circleMarker(
+            [latitude, longitude],
+            {
+                radius: 12,
+                color: '#ffffff',
+                weight: 3,
+                opacity: 1,
+                fillColor: color,
+                fillOpacity: 0.92,
+                className: 'bcms-project-marker'
+            }
+        );
+
+        marker.bindPopup(popupContent);
+
+        marker.bindTooltip(
+            escapeHTML(project.project_name || 'Project'),
+            {
+                direction: 'top',
+                offset: [0, -10]
+            }
+        );
+
+        // Hover effect
+        marker.on('mouseover', function () {
+            this.setStyle({
+                radius: 16,
+                weight: 4,
+                fillOpacity: 1
+            });
+
+            this.bringToFront();
+        });
+
+        marker.on('mouseout', function () {
+            this.setStyle({
+                radius: 12,
+                weight: 3,
+                fillOpacity: 0.92
+            });
+        });
+
+        marker.addTo(markerGroup);
+    });
+
+    // IMPORTANT:
+    // Do not fit map to project markers.
+    // Always focus on Myanmar country bounds.
+    focusMyanmar();
+
+    // Myanmar View reset button
+    const resetButton = document.getElementById('resetMapView');
+
+    if (resetButton) {
+        resetButton.textContent = 'Myanmar View';
+
+        resetButton.addEventListener('click', function () {
+            focusMyanmar();
+        });
+    }
+
+    // Correct map rendering after page load
+    window.addEventListener('load', function () {
+        map.invalidateSize();
+        focusMyanmar();
+    });
+
+    // Responsive map
+    window.addEventListener('resize', function () {
+        map.invalidateSize();
+    });
+
+})();

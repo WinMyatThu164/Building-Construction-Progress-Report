@@ -96,31 +96,47 @@ $adminName = htmlspecialchars(
             flex: 1;
             min-width: 0;
             padding: 12px;
-            border: 1px solid #e5e8ed;
-            border-radius: 7px;
+            border: 1px solid #bfd4ef;
+            border-radius: 9px;
+            background: rgba(255, 255, 255, .92);
+            color: #102a43;
         }
 
-        .gold-button {
+        .project-search input:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, .16);
+        }
+
+        .primary-button {
             display: inline-block;
-            background: #b89550;
+            background: linear-gradient(180deg, #2563eb, #1d4ed8);
             color: white;
             padding: 11px 18px;
-            border: 0;
-            border-radius: 7px;
+            border: 1px solid #1e40af;
+            border-radius: 9px;
             text-decoration: none;
             cursor: pointer;
             font-size: 13px;
+            font-weight: 600;
+            box-shadow: 0 1px 0 rgba(255, 255, 255, .24) inset, 0 2px 0 #1e40af, 0 5px 12px rgba(30, 64, 175, .18);
+            transition: transform .18s, box-shadow .18s, background .18s;
         }
 
-        .gold-button:hover {
-            background: #92713a;
+        .primary-button:hover {
+            transform: translateY(-1px);
+            background: linear-gradient(180deg, #1d4ed8, #1e40af);
+            box-shadow: 0 1px 0 rgba(255, 255, 255, .28) inset, 0 3px 0 #1e40af, 0 7px 15px rgba(30, 64, 175, .22);
         }
 
         .project-table-panel {
-            background: white;
-            border: 1px solid #e5e8ed;
-            border-radius: 12px;
+            background: rgba(255, 255, 255, .94);
+            border: 1px solid #c9dcf4;
+            border-radius: 14px;
             overflow: hidden;
+            box-shadow: 0 1px 0 rgba(255, 255, 255, .95) inset, 0 10px 24px rgba(30, 64, 175, .08);
+            -webkit-backdrop-filter: blur(12px) saturate(130%);
+            backdrop-filter: blur(12px) saturate(130%);
         }
 
         .project-table {
@@ -133,40 +149,75 @@ $adminName = htmlspecialchars(
         .project-table td {
             padding: 15px 13px;
             text-align: left;
-            border-bottom: 1px solid #edf0f3;
+            border-bottom: 1px solid #e1eaf6;
             font-size: 13px;
         }
 
         .project-table th {
-            background: #faf8f3;
-            color: #68532e;
+            background: #dbeafe;
+            color: #173a65;
             font-weight: 700;
         }
 
         .project-table tr:hover td {
-            background: #fcfbf8;
+            background: #f2f7ff;
         }
 
         .status-badge {
             display: inline-block;
             padding: 5px 9px;
             border-radius: 20px;
-            background: #f5f0e5;
-            color: #8b6d37;
+            background: #dbeafe;
+            border: 1px solid #bfdbfe;
+            color: #173a65;
             font-size: 11px;
             white-space: nowrap;
         }
 
         .action-links {
             display: flex;
-            gap: 7px;
+            gap: 6px;
             flex-wrap: wrap;
         }
 
         .action-links a {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 6px 9px;
+            border: 1px solid transparent;
+            border-radius: 7px;
             text-decoration: none;
-            color: #92713a;
             font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+            transition: transform .16s, box-shadow .16s, filter .16s;
+        }
+
+        .action-links a:hover {
+            transform: translateY(-1px);
+            filter: brightness(.97);
+        }
+
+        .action-view {
+            background: linear-gradient(180deg, #fde68a, #facc15);
+            border-color: #eab308 !important;
+            box-shadow: 0 1px 0 rgba(255, 255, 255, .55) inset, 0 2px 5px rgba(161, 98, 7, .16);
+            color: #172b43;
+        }
+
+        .action-edit {
+            background: linear-gradient(180deg, #2563eb, #1d4ed8);
+            border-color: #1e40af !important;
+            box-shadow: 0 1px 0 rgba(255, 255, 255, .25) inset, 0 2px 5px rgba(30, 64, 175, .2);
+            color: #ffffff;
+        }
+
+        .action-delete {
+            background: linear-gradient(180deg, #dc2626, #b91c1c);
+            border-color: #991b1b !important;
+            box-shadow: 0 1px 0 rgba(255, 255, 255, .18) inset, 0 2px 5px rgba(153, 27, 27, .18);
+            color: #ffffff;
         }
 
         .empty-projects {
@@ -185,15 +236,16 @@ $adminName = htmlspecialchars(
         .pagination a,
         .pagination span {
             padding: 8px 12px;
-            border: 1px solid #e5e8ed;
+            border: 1px solid #bfd4ef;
             border-radius: 6px;
             text-decoration: none;
-            color: #555;
+            color: #173a65;
             font-size: 12px;
         }
 
         .pagination .current {
-            background: #b89550;
+            background: linear-gradient(180deg, #2563eb, #1d4ed8);
+            border-color: #1e40af;
             color: white;
         }
 
@@ -245,7 +297,7 @@ $adminName = htmlspecialchars(
                     </p>
                 </div>
 
-                <a href="/projects/create.php" class="gold-button">
+                <a href="/projects/create.php" class="primary-button">
                     + ထည့်ရန်
                 </a>
 
@@ -277,12 +329,12 @@ $adminName = htmlspecialchars(
                     value="<?= projectEscape($search) ?>"
                 >
 
-                <button type="submit" class="gold-button">
+                <button type="submit" class="primary-button">
                     ရှာဖွေရန်
                 </button>
 
                 <?php if ($search !== ''): ?>
-                    <a href="/projects/index.php" class="gold-button">
+                    <a href="/projects/index.php" class="primary-button">
                         ရှင်းလင်းရန်
                     </a>
                 <?php endif; ?>
@@ -372,15 +424,15 @@ $adminName = htmlspecialchars(
 
                                     <td>
                                         <div class="action-links">
-                                            <a href="/projects/show.php?id=<?= (int)$project['id'] ?>">
+                                            <a class="action-view" href="/projects/show.php?id=<?= (int)$project['id'] ?>">
                                                 ကြည့်ရန်
                                             </a>
 
-                                            <a href="/projects/edit.php?id=<?= (int)$project['id'] ?>">
+                                            <a class="action-edit" href="/projects/edit.php?id=<?= (int)$project['id'] ?>">
                                                 ပြင်ရန်
                                             </a>
 
-                                            <a href="/projects/delete.php?id=<?= (int)$project['id'] ?>">
+                                            <a class="action-delete" href="/projects/delete.php?id=<?= (int)$project['id'] ?>">
                                                 ဖျက်ရန်
                                             </a>
                                         </div>

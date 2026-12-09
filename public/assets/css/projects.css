@@ -1,15 +1,15 @@
 
 /* =========================================
    BCMS - Project Management
-   Premium White + Gold Theme
+   Bright Blue Theme
 ========================================= */
 
 :root {
-    --project-gold: #b89550;
-    --project-gold-dark: #92713a;
-    --project-gold-light: #f8f3e9;
+    --project-gold: #2563eb;
+    --project-gold-dark: #1d4ed8;
+    --project-gold-light: #eff6ff;
     --project-white: #ffffff;
-    --project-bg: #f7f8fa;
+    --project-bg: #eaf3ff;
     --project-text: #252b36;
     --project-muted: #7b8493;
     --project-border: #e5e8ed;
@@ -244,7 +244,7 @@
 .form-group select:focus,
 .form-group textarea:focus {
     border-color: var(--project-gold);
-    box-shadow: 0 0 0 3px rgba(184, 149, 80, 0.12);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
 }
 
 .form-group input::placeholder,
@@ -264,7 +264,7 @@
     gap: 12px;
     padding: 15px;
     background: var(--project-gold-light);
-    border: 1px solid #eee1c8;
+    border: 1px solid #bfdbfe;
     border-radius: 8px;
     cursor: pointer;
     line-height: 1.8;
@@ -564,7 +564,7 @@
 .workflow-stage.current {
     background: var(--project-gold-light);
     border: 2px solid var(--project-gold);
-    box-shadow: 0 4px 15px rgba(184, 149, 80, 0.10);
+    box-shadow: 0 4px 15px rgba(37, 99, 235, 0.10);
 }
 
 .workflow-stage.current .workflow-number {
@@ -630,14 +630,14 @@
 .workflow-pending strong {
     display: block;
     margin-bottom: 12px;
-    color: #85651f;
+    color: #173a65;
     font-size: 14px;
     line-height: 1.8;
 }
 
 .workflow-pending p {
     margin: 7px 0;
-    color: #6e6045;
+    color: #475569;
     font-size: 13px;
     line-height: 1.8;
 }

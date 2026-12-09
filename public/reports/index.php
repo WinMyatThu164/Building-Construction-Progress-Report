@@ -310,8 +310,8 @@ require_once APP_ROOT . '/resources/views/layouts/sidebar.php';
 
 ?>
 
-<link rel="stylesheet" href="/assets/css/dashboard.css">
-<link rel="stylesheet" href="/assets/css/reports.css">
+<link rel="stylesheet" href="/assets/css/dashboard.css?v=20261209-blue">
+<link rel="stylesheet" href="/assets/css/reports.css?v=20261209-blue">
 
 <div class="main-wrapper">
 
@@ -717,8 +717,8 @@ document.addEventListener('DOMContentLoaded', function () {
         JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP
     ) ?>;
 
-    const navy = '#17243a';
-    const gold = '#b89545';
+    const navy = '#1d4ed8';
+    const blue = '#2563eb';
 
     // Project Progress Chart
     const projectCanvas = document.getElementById('projectProgressChart');
@@ -731,7 +731,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 datasets: [{
                     label: 'တိုးတက်မှု (%)',
                     data: projectData.map(item => item.progress),
-                    backgroundColor: gold,
+                    backgroundColor: blue,
                     borderRadius: 6,
                     barThickness: 25
                 }]
@@ -769,7 +769,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 labels: inspectionData.map(item => item.label),
                 datasets: [{
                     data: inspectionData.map(item => item.total),
-                    backgroundColor: [gold, navy, '#8292a8'],
+                    backgroundColor: [blue, navy, '#8292a8'],
                     borderWidth: 2,
                     borderColor: '#ffffff'
                 }]
@@ -818,7 +818,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 return item ? Number(item.total) : 0;
             }),
-            backgroundColor: [gold, '#8292a8', navy][index],
+            backgroundColor: [blue, '#8292a8', navy][index],
             borderRadius: 5
         }));
 

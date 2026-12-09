@@ -189,7 +189,7 @@ foreach ($fields as $field) {
         }
 
         .edit-section h3 {
-            color: #92713a;
+            color: #1d4ed8;
             margin-top: 0;
             margin-bottom: 22px;
         }
@@ -248,7 +248,7 @@ foreach ($fields as $field) {
         }
 
         .save-button {
-            background: #b89550;
+            background: #2563eb;
             color: white;
         }
 
