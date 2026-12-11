@@ -132,7 +132,9 @@
 
     countryLabel.addTo(map);
 
-    // Project markers
+    // Group projects by their original coordinates
+    const projectGroups = new Map();
+
     projects.forEach(function (project) {
         const latitude = Number(project.latitude);
         const longitude = Number(project.longitude);
@@ -145,94 +147,125 @@
             return;
         }
 
-        const status = String(project.project_status || '');
+        const key = latitude + ',' + longitude;
 
-        const color = markerColors[status] || '#17243a';
+        if (!projectGroups.has(key)) {
+            projectGroups.set(key, []);
+        }
 
-        const statusLabel =
-            statusLabels[status] || status || 'မသတ်မှတ်ရသေးပါ';
-
-        const progress = Number(project.completion_percentage);
-
-        const safeProgress = Number.isFinite(progress)
-            ? Math.min(100, Math.max(0, progress))
-            : 0;
-
-        const popupContent = `
-            <div class="map-popup">
-                <div class="map-popup-code">
-                    ${escapeHTML(project.project_code)}
-                </div>
-
-                <div class="map-popup-name">
-                    ${escapeHTML(project.project_name)}
-                </div>
-
-                <div class="map-popup-detail">
-                    တည်နေရာ - ${escapeHTML(project.location || 'မရှိပါ')}
-                </div>
-
-                <div class="map-popup-detail">
-                    အခြေအနေ - ${escapeHTML(statusLabel)}
-                </div>
-
-                <div class="map-popup-detail">
-                    ပြီးစီးမှု - ${safeProgress}%
-                </div>
-
-                <a
-                    class="map-popup-link"
-                    href="/projects/show.php?id=${encodeURIComponent(project.id)}"
-                >
-                    အသေးစိတ်ကြည့်ရန်
-                </a>
-            </div>
-        `;
-
-        const marker = L.circleMarker(
-            [latitude, longitude],
-            {
-                radius: 12,
-                color: '#ffffff',
-                weight: 3,
-                opacity: 1,
-                fillColor: color,
-                fillOpacity: 0.95,
-                className: 'bcms-project-marker'
-            }
-        );
-
-        marker.bindPopup(popupContent);
-
-        marker.bindTooltip(
-            escapeHTML(project.project_name || 'Project'),
-            {
-                direction: 'top',
-                offset: [0, -12]
-            }
-        );
-
-        marker.on('mouseover', function () {
-            this.setStyle({
-                radius: 16,
-                weight: 4,
-                fillOpacity: 1
-            });
-
-            this.bringToFront();
-        });
-
-        marker.on('mouseout', function () {
-            this.setStyle({
-                radius: 12,
-                weight: 3,
-                fillOpacity: 0.95
-            });
-        });
-
-        marker.addTo(markerGroup);
+        projectGroups.get(key).push(project);
     });
 
+    // Create project markers with duplicate-coordinate separation
+    projectGroups.forEach(function (group) {
+        const total = group.length;
+
+        group.forEach(function (project, index) {
+            const latitude = Number(project.latitude);
+            const longitude = Number(project.longitude);
+
+            let markerPosition = L.latLng(latitude, longitude);
+
+            if (total > 1) {
+                const angle = (2 * Math.PI * index / total) - (Math.PI / 2);
+                const centerPoint = map.latLngToLayerPoint(markerPosition);
+                const offsetDistance = 22;
+
+                const separatedPoint = L.point(
+                    centerPoint.x + Math.cos(angle) * offsetDistance,
+                    centerPoint.y + Math.sin(angle) * offsetDistance
+                );
+
+                markerPosition = map.layerPointToLatLng(separatedPoint);
+            }
+
+            const status = String(project.project_status || '');
+            const color = markerColors[status] || '#17243a';
+
+            const statusLabel =
+                statusLabels[status] || status || 'မသတ်မှတ်ရသေးပါ';
+
+            const progress = Number(project.completion_percentage);
+
+            const safeProgress = Number.isFinite(progress)
+                ? Math.min(100, Math.max(0, progress))
+                : 0;
+
+            const popupContent = `
+                <div class="map-popup">
+                    <div class="map-popup-code">
+                        ${escapeHTML(project.project_code)}
+                    </div>
+
+                    <div class="map-popup-name">
+                        ${escapeHTML(project.project_name)}
+                    </div>
+
+                    <div class="map-popup-detail">
+                        တည်နေရာ - ${escapeHTML(project.location || 'မရှိပါ')}
+                    </div>
+
+                    <div class="map-popup-detail">
+                        အခြေအနေ - ${escapeHTML(statusLabel)}
+                    </div>
+
+                    <div class="map-popup-detail">
+                        ပြီးစီးမှု - ${safeProgress}%
+                    </div>
+
+                    <a
+                        class="map-popup-link"
+                        href="/projects/show.php?id=${encodeURIComponent(project.id)}"
+                    >
+                        အသေးစိတ်ကြည့်ရန်
+                    </a>
+                </div>
+            `;
+
+            const marker = L.circleMarker(
+                markerPosition,
+                {
+                    radius: 12,
+                    color: '#ffffff',
+                    weight: 3,
+                    opacity: 1,
+                    fillColor: color,
+                    fillOpacity: 0.95,
+                    className: 'bcms-project-marker'
+                }
+            );
+
+            marker.bindPopup(popupContent);
+
+            marker.bindTooltip(
+                escapeHTML(project.project_name || 'Project'),
+                {
+                    direction: 'top',
+                    offset: [0, -12]
+                }
+            );
+
+            marker.on('mouseover', function () {
+                this.setStyle({
+                    radius: 16,
+                    weight: 4,
+                    fillOpacity: 1
+                });
+
+                this.bringToFront();
+            });
+
+            marker.on('mouseout', function () {
+                this.setStyle({
+                    radius: 12,
+                    weight: 3,
+                    fillOpacity: 0.95
+                });
+            });
+
+            marker.addTo(markerGroup);
+        });
+    });
     // Myanmar View button
     const resetButton = document.getElementById('resetMapView');
 

@@ -1,0 +1,434 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/../../app/config/app.php';
+require_once __DIR__ . '/../../app/config/database.php';
+require_once __DIR__ . '/../../app/middleware/AuthMiddleware.php';
+require_once __DIR__ . '/../../app/controllers/ProjectController.php';
+
+AuthMiddleware::check();
+
+$projectController = new ProjectController($pdo);
+
+$adminId = (int) ($_SESSION['admin_id'] ?? 0);
+$adminName = htmlspecialchars(
+    $_SESSION['admin_name'] ?? 'Admin',
+    ENT_QUOTES,
+    'UTF-8'
+);
+
+$errors = [];
+$success = false;
+
+$formData = [
+    'project_name' => '',
+    'fiscal_year' => '',
+    'department_name' => '',
+    'state_region' => '',
+    'district' => '',
+    'township' => '',
+    'location' => '',
+    'latitude' => '',
+    'longitude' => '',
+    'start_date' => '',
+    'expected_end_date' => '',
+    'project_status' => 'planning'
+];
+
+function projectCreateEscape(mixed $value): string
+{
+    return htmlspecialchars(
+        (string) ($value ?? ''),
+        ENT_QUOTES,
+        'UTF-8'
+    );
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    foreach ($formData as $key => $defaultValue) {
+        $value = $_POST[$key] ?? $defaultValue;
+        $formData[$key] = is_scalar($value) ? trim((string) $value) : $defaultValue;
+    }
+
+    try {
+        if ($adminId <= 0) {
+            throw new RuntimeException('Admin session is invalid.');
+        }
+
+        $projectId = $projectController->create(
+            $_POST,
+            $adminId,
+            isset($_POST['csrf_token']) && is_string($_POST['csrf_token'])
+                ? $_POST['csrf_token']
+                : null
+        );
+
+        header('Location: /projects/index.php?created=1');
+        exit;
+    } catch (InvalidArgumentException $exception) {
+        $errors[] = 'ဖြည့်သွင်းထားသော အချက်အလက်များကို ပြန်လည်စစ်ဆေးပေးပါ။';
+    } catch (RuntimeException $exception) {
+        $errors[] = 'စီမံကိန်းအချက်အလက် သိမ်းဆည်းရာတွင် ပြဿနာရှိနေပါသည်။ ပြန်လည်စစ်ဆေးပေးပါ။';
+    } catch (Throwable $exception) {
+        error_log('Project creation failed: ' . $exception->getMessage());
+        $errors[] = 'စနစ်ပိုင်းဆိုင်ရာ အမှားတစ်ခု ဖြစ်ပွားနေပါသည်။ နောက်တစ်ကြိမ် ကြိုးစားပေးပါ။';
+    }
+}
+
+$csrfToken = csrfToken();
+
+$statusLabels = [
+    'planning' => 'စီစဉ်ဆဲ',
+    'ongoing' => 'ဆောင်ရွက်ဆဲ',
+    'completed' => 'ပြီးစီး',
+    'on_hold' => 'ယာယီရပ်ဆိုင်း',
+    'cancelled' => 'ပယ်ဖျက်'
+];
+?>
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>စီမံကိန်းအသစ်ထည့်ရန် | BCMS</title>
+
+    <link rel="stylesheet" href="/assets/css/dashboard.css">
+    <link rel="stylesheet" href="/assets/css/projects.css">
+
+    <style>
+        [hidden] {
+            display: none !important;
+        }
+    </style>
+</head>
+<body class="dashboard-page">
+
+<div class="app-layout">
+
+    <?php require APP_ROOT . '/resources/views/layouts/sidebar.php'; ?>
+
+    <div class="main-wrapper">
+
+        <header class="topbar">
+            <div class="page-heading">
+                <h1>စီမံကိန်းအသစ်ထည့်ရန်</h1>
+                <p class="page-subtitle">
+                    ဆောက်လုပ်ရေးစီမံကိန်း၏ အခြေခံအချက်အလက်များကို ဖြည့်သွင်းပါ။
+                </p>
+            </div>
+
+            <div class="admin-profile">
+                <div class="avatar">A</div>
+                <div>
+                    <div class="admin-name"><?= $adminName ?></div>
+                    <div class="admin-role">အုပ်ချုပ်သူ</div>
+                </div>
+            </div>
+        </header>
+
+        <main class="content project-create-content">
+
+            <div class="project-breadcrumb">
+                <a href="/projects/index.php">စီမံကိန်းများ</a>
+                <span>/</span>
+                <span>စီမံကိန်းအသစ်</span>
+            </div>
+
+            <section class="project-form-panel">
+
+                <div class="form-panel-header">
+                    <h2>စီမံကိန်းအချက်အလက်များ</h2>
+                    <p>အောက်ပါအဆင့် ၃ ဆင့်အတိုင်း ဖြည့်သွင်းနိုင်ပါသည်။</p>
+                </div>
+
+                <?php if ($errors !== []): ?>
+                    <div class="form-alert error-alert" role="alert">
+                        <?php foreach ($errors as $error): ?>
+                            <p><?= projectCreateEscape($error) ?></p>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+
+                <form
+                    id="projectWizard"
+                    method="POST"
+                    action="/projects/create.php"
+                    novalidate
+                >
+                    <input
+                        type="hidden"
+                        name="csrf_token"
+                        value="<?= projectCreateEscape($csrfToken) ?>"
+                    >
+
+                    <div class="wizard-steps">
+                        <div class="wizard-step active" data-step="1"
+                             role="button" tabindex="0" aria-selected="true">
+                            <span class="step-number">1</span>
+                            <span>အခြေခံအချက်အလက်</span>
+                        </div>
+
+                        <div class="wizard-step" data-step="2"
+                             role="button" tabindex="0" aria-selected="false">
+                            <span class="step-number">2</span>
+                            <span>ဌာနနှင့် တည်နေရာ</span>
+                        </div>
+
+                        <div class="wizard-step" data-step="3"
+                             role="button" tabindex="0" aria-selected="false">
+                            <span class="step-number">3</span>
+                            <span>ရက်စွဲနှင့် အခြေအနေ</span>
+                        </div>
+                    </div>
+
+                    <!-- Step 1: Basic project information -->
+                    <div class="wizard-panel active" data-panel="1">
+
+                        <div class="form-grid">
+
+                            <div class="form-group">
+                                <label for="project_code">
+                                    စီမံကိန်းကုဒ် <span>*</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    id="project_code"
+                                    name="project_code"
+                                    maxlength="50"
+                                    value="<?= projectCreateEscape($formData['project_code']) ?>"
+                                    placeholder="ဥပမာ - BCMS-001"
+                                    required
+                                >
+                            </div>
+
+                            <div class="form-group">
+                                <label for="project_name">
+                                    စီမံကိန်းအမည် <span>*</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    id="project_name"
+                                    name="project_name"
+                                    maxlength="200"
+                                    value="<?= projectCreateEscape($formData['project_name']) ?>"
+                                    placeholder="စီမံကိန်းအမည် ဖြည့်သွင်းပါ"
+                                    required
+                                >
+                            </div>
+
+                            <div class="form-group form-extra-fields">
+                                <label for="description">
+                                    စီမံကိန်းအကြောင်းအရာ
+                                </label>
+                                <textarea
+                                    id="description"
+                                    name="description"
+                                    rows="4"
+                                    placeholder="စီမံကိန်းနှင့်ပတ်သက်သော အကြောင်းအရာများ ဖြည့်သွင်းပါ"
+                                ><?= projectCreateEscape($formData['description']) ?></textarea>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Ministry and location -->
+                    <div class="wizard-panel" data-panel="2" hidden>
+
+                        <div class="form-grid">
+
+                            <div class="form-group">
+                                <label for="ministry_name">ဝန်ကြီးဌာန</label>
+                                <input
+                                    type="text"
+                                    id="ministry_name"
+                                    name="ministry_name"
+                                    maxlength="200"
+                                    value="<?= projectCreateEscape($formData['ministry_name']) ?>"
+                                >
+                            </div>
+
+                            <div class="form-group">
+                                <label for="department_name">ဌာန</label>
+                                <input
+                                    type="text"
+                                    id="department_name"
+                                    name="department_name"
+                                    maxlength="200"
+                                    value="<?= projectCreateEscape($formData['department_name']) ?>"
+                                >
+                            </div>
+
+                            <div class="form-group">
+                                <label for="state_region">တိုင်းဒေသကြီး / ပြည်နယ်</label>
+                                <input
+                                    type="text"
+                                    id="state_region"
+                                    name="state_region"
+                                    maxlength="100"
+                                    value="<?= projectCreateEscape($formData['state_region']) ?>"
+                                >
+                            </div>
+
+                            <div class="form-group">
+                                <label for="district">ခရိုင်</label>
+                                <input
+                                    type="text"
+                                    id="district"
+                                    name="district"
+                                    maxlength="100"
+                                    value="<?= projectCreateEscape($formData['district']) ?>"
+                                >
+                            </div>
+
+                            <div class="form-group">
+                                <label for="township">မြို့နယ်</label>
+                                <input
+                                    type="text"
+                                    id="township"
+                                    name="township"
+                                    maxlength="100"
+                                    value="<?= projectCreateEscape($formData['township']) ?>"
+                                >
+                            </div>
+
+                            <div class="form-group">
+                                <label for="location">တည်နေရာ အသေးစိတ်</label>
+                                <textarea
+                                    id="location"
+                                    name="location"
+                                    rows="3"
+                                    placeholder="စီမံကိန်းတည်နေရာ အသေးစိတ်"
+                                ><?= projectCreateEscape($formData['location']) ?></textarea>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="latitude">Latitude</label>
+                                <input
+                                    type="number"
+                                    id="latitude"
+                                    name="latitude"
+                                    step="any"
+                                    min="-90"
+                                    max="90"
+                                    value="<?= projectCreateEscape($formData['latitude']) ?>"
+                                    placeholder="ဥပမာ - 19.7633000"
+                                >
+                            </div>
+
+                            <div class="form-group">
+                                <label for="longitude">Longitude</label>
+                                <input
+                                    type="number"
+                                    id="longitude"
+                                    name="longitude"
+                                    step="any"
+                                    min="-180"
+                                    max="180"
+                                    value="<?= projectCreateEscape($formData['longitude']) ?>"
+                                    placeholder="ဥပမာ - 96.0785000"
+                                >
+                            </div>
+
+                        </div>
+
+                        <p class="form-note">
+                            မှတ်ချက် - Map တွင် စီမံကိန်းတည်နေရာ ပြသနိုင်ရန်
+                            Latitude နှင့် Longitude နှစ်ခုလုံး ဖြည့်သွင်းနိုင်ပါသည်။
+                        </p>
+                    </div>
+
+                    <!-- Step 3: Dates and status -->
+                    <div class="wizard-panel" data-panel="3" hidden>
+
+                        <div class="form-grid">
+
+                            <div class="form-group">
+                                <label for="start_date">စတင်မည့်ရက်</label>
+                                <input
+                                    type="date"
+                                    id="start_date"
+                                    name="start_date"
+                                    value="<?= projectCreateEscape($formData['start_date']) ?>"
+                                >
+                            </div>
+
+                            <div class="form-group">
+                                <label for="expected_end_date">မျှော်မှန်းပြီးစီးမည့်ရက်</label>
+                                <input
+                                    type="date"
+                                    id="expected_end_date"
+                                    name="expected_end_date"
+                                    value="<?= projectCreateEscape($formData['expected_end_date']) ?>"
+                                >
+                            </div>
+
+                            <div class="form-group">
+                                <label for="project_status">စီမံကိန်းအခြေအနေ</label>
+                                <select id="project_status" name="project_status">
+                                    <?php foreach ($statusLabels as $value => $label): ?>
+                                        <option
+                                            value="<?= projectCreateEscape($value) ?>"
+                                            <?= $formData['project_status'] === $value ? 'selected' : '' ?>
+                                        >
+                                            <?= projectCreateEscape($label) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+
+                        </div>
+
+                        <div class="form-note">
+                            ဖြည့်သွင်းထားသော စီမံကိန်းအချက်အလက်များကို
+                            သိမ်းဆည်းရန် အောက်ပါခလုတ်ကို နှိပ်ပါ။
+                        </div>
+                    </div>
+
+                    <div class="wizard-actions">
+
+                        <a href="/projects/index.php" class="btn-cancel">
+                            ပယ်ဖျက်ရန်
+                        </a>
+
+                        <div class="wizard-action-right">
+                            <button
+                                type="button"
+                                id="previousStep"
+                                class="btn-previous"
+                                hidden
+                            >
+                                နောက်သို့
+                            </button>
+
+                            <button
+                                type="button"
+                                id="nextStep"
+                                class="btn-next"
+                            >
+                                ရှေ့သို့
+                            </button>
+
+                            <button
+                                type="submit"
+                                id="submitProject"
+                                class="btn-submit"
+                                hidden
+                            >
+                                စီမံကိန်းသိမ်းဆည်းရန်
+                            </button>
+                        </div>
+
+                    </div>
+
+                </form>
+            </section>
+
+        </main>
+    </div>
+</div>
+
+<script src="/assets/js/projects.js"></script>
+
+</body>
+</html>

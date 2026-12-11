@@ -160,7 +160,7 @@ $pageTitle = $isCreateMode ? $section['form_title'] : $section['title'];
             align-items: center;
             gap: 15px;
             flex-wrap: wrap;
-            margin-bottom: 24px;
+            margin-bottom: 20px;
         }
 
         .project-toolbar h2 {
@@ -175,15 +175,41 @@ $pageTitle = $isCreateMode ? $section['form_title'] : $section['title'];
         .project-search {
             display: flex;
             gap: 8px;
-            max-width: 510px;
+            align-items: center;
+            max-width: 620px;
+            padding: 6px;
+            border: 1px solid #dfe5ec;
+            border-radius: 10px;
+            background: #fff;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
         }
 
         .project-search input {
             flex: 1;
             min-width: 0;
-            padding: 12px;
-            border: 1px solid #e5e8ed;
+            height: 42px;
+            padding: 0 12px;
+            border: 0;
             border-radius: 7px;
+            outline: none;
+        }
+
+        .project-search input:focus {
+            box-shadow: inset 0 0 0 2px #93b4df;
+        }
+
+        .project-search .gold-button {
+            min-height: 42px;
+            white-space: nowrap;
+        }
+
+        .project-search .clear-button {
+            background: #eef2f7;
+            color: #475569;
+        }
+
+        .project-search .clear-button:hover {
+            background: #e2e8f0;
         }
 
         .gold-button {
@@ -207,6 +233,7 @@ $pageTitle = $isCreateMode ? $section['form_title'] : $section['title'];
             border: 1px solid #e5e8ed;
             border-radius: 12px;
             background: #fff;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
         }
 
         .project-table {
@@ -224,12 +251,12 @@ $pageTitle = $isCreateMode ? $section['form_title'] : $section['title'];
         }
 
         .project-table th {
-            background: #eff6ff;
-            color: #173a65;
+            background: #f5f7fa;
+            color: #334155;
         }
 
         .project-table tr:hover td {
-            background: #f8fbff;
+            background: #f8fafc;
         }
 
         .empty-projects {
@@ -420,7 +447,7 @@ $pageTitle = $isCreateMode ? $section['form_title'] : $section['title'];
                         <button type="submit" class="gold-button">ရှာဖွေရန်</button>
                         <?php if ($search !== ''): ?>
                             <a href="<?= informationEscape($section['index_url']) ?>"
-                               class="gold-button">ရှင်းလင်းရန်</a>
+                               class="gold-button clear-button">ရှင်းလင်းရန်</a>
                         <?php endif; ?>
                     </form>
 

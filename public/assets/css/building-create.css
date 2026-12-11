@@ -1,0 +1,93 @@
+.building-create-page .topbar {
+    align-items: flex-start;
+    padding-top: 16px;
+    padding-bottom: 16px;
+}
+
+.building-create-page .page-heading {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.building-create-page .page-heading h1 {
+    margin: 0;
+    font-size: clamp(20px, 2vw, 28px);
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+.building-create-page .page-subtitle {
+    line-height: 1.8;
+}
+
+.building-create-page .admin-profile {
+    flex: 0 0 auto;
+    padding-top: 5px;
+}
+
+.building-create-page .project-create-content {
+    width: 100%;
+}
+
+.building-create-page .project-form-panel form > .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 24px 28px;
+}
+
+.building-create-page .form-grid > .form-group {
+    min-width: 0;
+}
+
+.building-create-page .form-grid > .form-group.full-width {
+    grid-column: 1 / -1;
+}
+
+.building-create-page .form-group {
+    gap: 10px;
+}
+
+.building-create-page .form-group label {
+    line-height: 1.9;
+}
+
+.building-create-page .form-group input,
+.building-create-page .form-group select,
+.building-create-page .form-group textarea {
+    min-height: 48px;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.building-create-page .form-group textarea {
+    min-height: 120px;
+}
+
+.building-create-page #calculated_floor_count {
+    background: #f1f5f9;
+    color: #334155;
+    font-weight: 700;
+}
+
+.building-create-page #floorCalculationHelp {
+    line-height: 1.8;
+}
+
+@media (max-width: 700px) {
+    .building-create-page .topbar {
+        flex-wrap: wrap;
+    }
+
+    .building-create-page .admin-profile {
+        margin-left: auto;
+    }
+
+    .building-create-page .project-form-panel form > .form-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 20px;
+    }
+
+    .building-create-page .form-grid > .form-group.full-width {
+        grid-column: auto;
+    }
+}

@@ -16,7 +16,7 @@
     margin-bottom: 24px;
     background: #ffffff;
     border: 1px solid #e9ebef;
-    border-left: 4px solid #2563eb;
+    border-left: 4px solid #173a63;
     border-radius: 12px;
 }
 
@@ -74,7 +74,7 @@
 .maps-reset-button {
     padding: 10px 15px;
     color: #ffffff;
-    background: #2563eb;
+    background: #173a63;
     border: 0;
     border-radius: 7px;
     font-size: 12px;
@@ -83,7 +83,7 @@
 }
 
 .maps-reset-button:hover {
-    background: #1d4ed8;
+    background: #173a63;
 }
 
 .maps-legend {
@@ -175,7 +175,7 @@
 
 .map-popup-code {
     margin-bottom: 5px;
-    color: #1d4ed8;
+    color: #173a63;
     font-size: 11px;
     font-weight: 700;
 }
@@ -307,9 +307,9 @@
 .maps-reset-button {
     min-width: 125px;
     padding: 11px 18px;
-    background: #2563eb;
+    background: #173a63;
     color: #ffffff;
-    border: 1px solid #1d4ed8;
+    border: 1px solid #173a63;
     border-radius: 8px;
     font-size: 13px;
     font-weight: 700;
@@ -319,7 +319,7 @@
 }
 
 .maps-reset-button:hover {
-    background: #1d4ed8;
+    background: #173a63;
     transform: translateY(-1px);
     box-shadow: 0 5px 12px rgba(23, 36, 58, 0.2);
 }
@@ -419,6 +419,6 @@
 }
 
 .maps-reset-button:hover {
-    background: #1d4ed8;
+    background: #173a63;
     transform: translateY(-1px);
 }

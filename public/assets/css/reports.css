@@ -1,5 +1,5 @@
 .report-welcome {
-    background: linear-gradient(135deg, #2563eb, #1e40af);
+    background: #173a63;
     color: #fff;
     padding: 30px;
     border-radius: 14px;
@@ -7,7 +7,7 @@
 }
 
 .report-eyebrow {
-    color: #93c5fd;
+    color: #edf3f9;
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 2px;
@@ -118,7 +118,7 @@
 
 .report-bar-fill {
     height: 100%;
-    background: #2563eb;
+    background: #173a63;
     border-radius: 20px;
     min-width: 0;
 }
@@ -307,7 +307,7 @@
 .report-filter-field select:focus,
 .report-filter-field input:focus {
     outline: none;
-    border-color: #2563eb;
+    border-color: #173a63;
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
 }
 
@@ -335,13 +335,13 @@
 }
 
 .report-filter-apply {
-    border: 1px solid #2563eb;
-    background: #2563eb;
+    border: 1px solid #173a63;
+    background: #173a63;
     color: #fff;
 }
 
 .report-filter-apply:hover {
-    background: #1d4ed8;
+    background: #173a63;
 }
 
 .report-filter-reset {
@@ -393,9 +393,9 @@
     flex-shrink: 0;
     min-height: 44px;
     padding: 0 20px;
-    border: 1px solid #1d4ed8;
+    border: 1px solid #173a63;
     border-radius: 8px;
-    background: #2563eb;
+    background: #173a63;
     color: #fff;
     font-family: inherit;
     font-size: 13px;
@@ -404,7 +404,7 @@
 }
 
 .report-print-button:hover {
-    background: #1d4ed8;
+    background: #173a63;
 }
 
 @media (max-width: 600px) {
@@ -464,7 +464,7 @@
     }
 
     .report-eyebrow {
-        color: #93c5fd !important;
+        color: #edf3f9 !important;
     }
 
     .report-summary-grid {

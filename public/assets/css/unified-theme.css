@@ -1,0 +1,300 @@
+:root {
+    --primary: #173a63;
+    --primary-hover: #2b5687;
+    --primary-soft: #edf3f9;
+    --bg-page: #f4f6f8;
+    --bg-surface: #ffffff;
+    --border-subtle: #dbe3ec;
+    --text-main: #1e293b;
+    --text-muted: #64748b;
+}
+
+*,
+*::before,
+*::after {
+    background-image: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+html,
+body {
+    background: var(--bg-page) !important;
+    color: var(--text-main) !important;
+}
+
+.sidebar {
+    background: var(--primary) !important;
+    border-right-color: var(--primary) !important;
+}
+
+.brand-logo {
+    width: 58px !important;
+    height: 58px !important;
+    background: #ffffff !important;
+    border: 1px solid #ffffff !important;
+    border-radius: 11px !important;
+    box-shadow: none !important;
+    color: var(--primary) !important;
+    font-size: 21px !important;
+    font-weight: 800 !important;
+}
+
+.nav-link,
+.nav-link:hover,
+.nav-link.active,
+.language-switch,
+.language-switch a,
+.language-switch a.active {
+    box-shadow: none !important;
+    text-shadow: none !important;
+    backdrop-filter: none !important;
+}
+
+.nav-link {
+    background: transparent !important;
+    border-radius: 6px !important;
+}
+
+.nav-link:hover,
+.nav-link.active,
+.language-switch a.active {
+    background: var(--primary) !important;
+    border-color: var(--primary) !important;
+    color: #ffffff !important;
+}
+
+.nav-link.active {
+    background: var(--primary) !important;
+    border: 1px solid #6684a5 !important;
+}
+
+.topbar {
+    background: var(--bg-surface) !important;
+    box-shadow: none !important;
+    border-bottom: 1px solid var(--border-subtle) !important;
+}
+
+.welcome-section,
+.dashboard-hero,
+.dashboard-page .welcome-section,
+.report-welcome,
+.report-hero,
+.decision-welcome,
+.map-welcome,
+.refine-hero {
+    background: var(--primary) !important;
+    border: 1px solid var(--primary) !important;
+    box-shadow: none !important;
+    color: #ffffff !important;
+    background-image: none !important;
+}
+
+button,
+.button,
+a.primary-button,
+a.action-link,
+a.action-edit,
+a.report-view-link,
+a.report-print-button,
+.primary-button,
+.gold-button,
+.action-link,
+.action-edit,
+.report-print-button,
+.report-filter-apply,
+.decision-add-button,
+.decision-action-primary,
+.map-button,
+.btn-primary,
+button.primary,
+input[type="submit"] {
+    min-height: 38px;
+    border-radius: 7px !important;
+    text-align: center;
+}
+
+.welcome-section::before,
+.welcome-section::after,
+.dashboard-hero::before,
+.dashboard-hero::after,
+.dashboard-page .welcome-section::before,
+.dashboard-page .welcome-section::after,
+.report-welcome::before,
+.report-welcome::after {
+    display: none !important;
+}
+
+.stat-card,
+.panel,
+.project-table-panel,
+.project-form-panel,
+.information-form,
+.refine-table,
+.report-filter-card,
+.report-summary-card,
+.report-section,
+.report-chart-card,
+.decision-card,
+.decision-filter,
+.decision-table-panel,
+.map-card,
+.map-controls,
+.inspection-panel {
+    background: var(--bg-surface) !important;
+    border: 1px solid var(--border-subtle) !important;
+    box-shadow: none !important;
+}
+
+button,
+.button,
+a.primary-button,
+a.action-link,
+a.action-edit,
+a.report-view-link,
+a.report-print-button,
+a.report-filter-reset,
+.primary-button,
+.gold-button,
+.action-link,
+.action-edit,
+.report-print-button,
+.report-filter-apply,
+.decision-add-button,
+.decision-action-primary,
+.map-button,
+.btn-primary,
+button.primary,
+input[type="submit"] {
+    background: var(--primary) !important;
+    border: 1px solid var(--primary) !important;
+    box-shadow: none !important;
+    color: #ffffff !important;
+    background-image: none !important;
+}
+
+button:hover,
+.primary-button:hover,
+.gold-button:hover,
+.action-link:hover,
+.action-edit:hover,
+.report-print-button:hover,
+.report-filter-apply:hover,
+.decision-add-button:hover,
+.decision-action-primary:hover,
+.map-button:hover,
+.btn-primary:hover,
+button.primary:hover,
+input[type="submit"]:hover {
+    background: var(--primary-hover) !important;
+    border-color: var(--primary-hover) !important;
+    box-shadow: none !important;
+}
+
+.action-view,
+.action-link.secondary,
+.secondary-button,
+.btn-secondary,
+.report-filter-reset,
+.decision-action-secondary,
+.clear-button,
+.project-search .clear-button,
+.project-search .search-clear,
+.pagination a,
+.pagination span,
+.information-actions a {
+    background: var(--bg-surface) !important;
+    border: 1px solid var(--border-subtle) !important;
+    box-shadow: none !important;
+    color: var(--primary) !important;
+}
+
+.pagination .current,
+.status-ongoing {
+    background: var(--primary) !important;
+    border-color: var(--primary) !important;
+    color: #ffffff !important;
+}
+
+.status-badge,
+.status-planned,
+.workflow-badge,
+.badge,
+.decision-status,
+.report-status,
+.project-status {
+    background: var(--primary-soft) !important;
+    border: 1px solid #cbd7e5 !important;
+    color: var(--primary) !important;
+}
+
+th,
+.project-table th,
+.report-table th,
+.decision-table th,
+.inspection-table th,
+.map-table th,
+.refine-table th {
+    background: var(--primary-soft) !important;
+    color: var(--primary) !important;
+    border-bottom: 1px solid var(--border-subtle) !important;
+}
+
+td,
+.project-table td,
+.report-table td,
+.decision-table td,
+.inspection-table td,
+.map-table td,
+.refine-table td {
+    color: var(--text-main) !important;
+    border-bottom-color: #e7edf4 !important;
+}
+
+tbody tr:hover td,
+.project-table tr:hover td,
+.report-table tr:hover td,
+.decision-table tr:hover td,
+.inspection-table tr:hover td,
+.map-table tr:hover td {
+    background: #f7f9fb !important;
+}
+
+input,
+select,
+textarea,
+.project-search,
+.report-filter-form,
+.decision-filter,
+.refine-form {
+    background: var(--bg-surface) !important;
+    border-color: var(--border-subtle) !important;
+    color: var(--text-main) !important;
+}
+
+input:focus,
+select:focus,
+textarea:focus,
+.project-search:focus-within {
+    border-color: var(--primary) !important;
+    box-shadow: none !important;
+    outline: 2px solid #d5e3f3 !important;
+}
+
+.action-delete,
+.btn-danger,
+button.danger {
+    background: var(--bg-surface) !important;
+    border: 1px solid #991b1b !important;
+    box-shadow: none !important;
+    color: #991b1b !important;
+}
+
+.action-delete:hover,
+.btn-danger:hover,
+button.danger:hover {
+    background: #991b1b !important;
+    color: #ffffff !important;
+}

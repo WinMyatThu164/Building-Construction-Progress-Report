@@ -31,7 +31,7 @@ unset($_SESSION['login_error']);
             padding: 32px;
             font-family: Inter, "Noto Sans Myanmar", "Myanmar Text", Arial, sans-serif;
             color: #172b45;
-            background: linear-gradient(135deg, #edf6ff 0%, #dcecff 100%);
+            background: #f4f6f8;
             position: relative;
             isolation: isolate;
         }
@@ -72,9 +72,7 @@ unset($_SESSION['login_error']);
             background: #fff;
             border: 1px solid rgba(255, 255, 255, .9);
             border-radius: 19px;
-            box-shadow:
-                0 1px 0 rgba(255, 255, 255, .95) inset,
-                0 20px 55px rgba(30, 83, 145, .19);
+            box-shadow: none;
         }
 
         .brand-panel {
@@ -83,7 +81,7 @@ unset($_SESSION['login_error']);
             overflow: hidden;
             display: grid;
             place-items: center;
-            background: linear-gradient(160deg, #8bc9f6, #d9f0ff 70%);
+            background: #173a63;
         }
 
         .brand-illustration {
@@ -100,8 +98,8 @@ unset($_SESSION['login_error']);
             align-items: center;
             flex-direction: column;
             margin-top: -28px;
-            color: #07508c;
-            text-shadow: 0 2px 8px rgba(255, 255, 255, .56);
+            color: #ffffff;
+            text-shadow: none;
         }
 
         .brand-symbol {
@@ -146,10 +144,8 @@ unset($_SESSION['login_error']);
             margin: 0 auto 16px;
             border: 1px solid rgba(255, 255, 255, .5);
             border-radius: 21px;
-            background: linear-gradient(145deg, #14a8e8, #0879cf);
-            box-shadow:
-                0 1px 0 rgba(255, 255, 255, .35) inset,
-                0 5px 12px rgba(0, 112, 190, .24);
+            background: #173a63;
+            box-shadow: none;
             color: #ffffff;
             font-size: 22px;
             font-weight: 800;
@@ -264,24 +260,20 @@ unset($_SESSION['login_error']);
             min-height: 49px;
             margin-top: 19px;
             padding: 12px 16px;
-            border: 1px solid #0879cf;
+            border: 1px solid #173a63;
             border-radius: 10px;
-            background: linear-gradient(180deg, #0ba4e6, #087bd0);
+            background: #173a63;
             color: white;
             font: inherit;
             font-size: 15px;
             font-weight: 700;
             cursor: pointer;
-            box-shadow:
-                0 1px 0 rgba(255, 255, 255, .24) inset,
-                0 3px 8px rgba(0, 112, 190, .2);
-            transition: transform .18s, box-shadow .18s, background .18s;
+            box-shadow: none;
+            transition: background .18s;
         }
 
         .submit-button:hover {
-            transform: translateY(-1px);
-            background: linear-gradient(180deg, #078fd4, #066bb8);
-            box-shadow: 0 5px 12px rgba(0, 112, 190, .25);
+            background: #2b5687;
         }
 
         .submit-button:focus-visible {

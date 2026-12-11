@@ -4,52 +4,81 @@ declare(strict_types=1);
 require_once __DIR__ . '/../../app/config/app.php';
 require_once __DIR__ . '/../../app/config/database.php';
 require_once __DIR__ . '/../../app/middleware/AuthMiddleware.php';
-require_once __DIR__ . '/../../app/models/Project.php';
+require_once __DIR__ . '/../../app/controllers/ProjectController.php';
+require_once __DIR__ . '/../../app/helpers/csrf.php';
 
 AuthMiddleware::check();
 
-$projectModel = new Project($pdo);
+$projectController = new ProjectController($pdo);
+$deleteError = '';
+$deleteSuccess = '';
 
-function projectEscape(mixed $value): string
-{
-    return htmlspecialchars(
-        (string)($value ?? ''),
-        ENT_QUOTES,
-        'UTF-8'
-    );
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_project_id'])) {
+    $deleteId = filter_input(INPUT_POST, 'delete_project_id', FILTER_VALIDATE_INT);
+    $csrfValue = isset($_POST['csrf_token']) && is_string($_POST['csrf_token'])
+        ? $_POST['csrf_token']
+        : null;
+
+    try {
+        if (!$deleteId || $deleteId <= 0) {
+            throw new InvalidArgumentException('Invalid project ID.');
+        }
+
+        $projectController->delete((int) $deleteId, $csrfValue);
+
+        header('Location: /projects/index.php?deleted=1');
+        exit;
+    } catch (RuntimeException $exception) {
+        $deleteError = 'ဆက်စပ်အချက်အလက်များ ရှိနေခြင်း သို့မဟုတ် CSRF အမှားကြောင့် ဖျက်၍မရပါ။';
+    } catch (InvalidArgumentException $exception) {
+        $deleteError = 'တောင်းဆိုမှု မမှန်ကန်ပါ။';
+    } catch (Throwable $exception) {
+        error_log('Project deletion failed: ' . $exception->getMessage());
+        $deleteError = 'စနစ်ပိုင်းဆိုင်ရာ အမှားတစ်ခု ဖြစ်ပွားနေပါသည်။';
+    }
+}
+
+if (isset($_GET['deleted']) && $_GET['deleted'] === '1') {
+    $deleteSuccess = 'စီမံကိန်းကို အောင်မြင်စွာ ဖျက်ပြီးပါပြီ။';
+}
+
+$csrfToken = csrfToken();
+$projects = $projectController->index();
+
+$search = trim($_GET['search'] ?? '');
+
+if ($search !== '') {
+    $searchTerm = strtolower($search);
+
+    $projects = array_filter($projects, static function (array $project) use ($searchTerm): bool {
+        $searchable = [
+            $project['project_code'] ?? '',
+            $project['project_name'] ?? '',
+            $project['department_name'] ?? '',
+            $project['state_region'] ?? '',
+            $project['township'] ?? '',
+            $project['fiscal_year'] ?? ''
+        ];
+
+        foreach ($searchable as $value) {
+            if (str_contains(strtolower((string) $value), $searchTerm)) {
+                return true;
+            }
+        }
+
+        return false;
+    });
+
+    $projects = array_values($projects);
 }
 
 $statusLabels = [
-    'planned' => 'စီစဉ်ဆဲ',
+    'planning' => 'စီစဉ်ဆဲ',
     'ongoing' => 'ဆောင်ရွက်ဆဲ',
     'completed' => 'ပြီးစီး',
     'on_hold' => 'ယာယီရပ်ဆိုင်း',
     'cancelled' => 'ပယ်ဖျက်'
 ];
-
-$workflowLabels = [
-    'draft' => 'မူကြမ်း',
-    'collect_store' => 'အချက်အလက်စုဆောင်းခြင်း',
-    'refine' => 'အချက်အလက်ပြုပြင်ခြင်း',
-    'report_analyze' => 'အစီရင်ခံသုံးသပ်ခြင်း',
-    'make_decision' => 'ဆုံးဖြတ်ချက်ချမှတ်ခြင်း'
-];
-
-$search = trim($_GET['search'] ?? '');
-
-$page = max(1, (int)($_GET['page'] ?? 1));
-$limit = 10;
-$totalProjects = $projectModel->countAll($search);
-$totalPages = max(1, (int)ceil($totalProjects / $limit));
-
-$page = min($page, $totalPages);
-$offset = ($page - 1) * $limit;
-
-$projects = $projectModel->getAll(
-    $search,
-    $limit,
-    $offset
-);
 
 $adminName = htmlspecialchars(
     $_SESSION['admin_name'] ?? 'Admin',
@@ -57,6 +86,10 @@ $adminName = htmlspecialchars(
     'UTF-8'
 );
 
+function projectEscape(mixed $value): string
+{
+    return htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
+}
 ?>
 <!DOCTYPE html>
 <html lang="my">
@@ -64,204 +97,13 @@ $adminName = htmlspecialchars(
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>လုပ်ငန်းများ | BCMS</title>
+    <title>စီမံကိန်းများ | BCMS</title>
 
     <link rel="stylesheet" href="/assets/css/dashboard.css">
-    <link rel="stylesheet" href="/assets/css/projects.css">
-
-    <style>
-        .project-list-content {
-            padding: 28px;
-            max-width: 1450px;
-            margin: auto;
-        }
-
-        .project-toolbar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 15px;
-            flex-wrap: wrap;
-            margin-bottom: 24px;
-        }
-
-        .project-search {
-            display: flex;
-            gap: 8px;
-            flex: 1;
-            max-width: 500px;
-        }
-
-        .project-search input {
-            flex: 1;
-            min-width: 0;
-            padding: 12px;
-            border: 1px solid #bfd4ef;
-            border-radius: 9px;
-            background: rgba(255, 255, 255, .92);
-            color: #102a43;
-        }
-
-        .project-search input:focus {
-            outline: none;
-            border-color: #2563eb;
-            box-shadow: 0 0 0 3px rgba(37, 99, 235, .16);
-        }
-
-        .primary-button {
-            display: inline-block;
-            background: linear-gradient(180deg, #2563eb, #1d4ed8);
-            color: white;
-            padding: 11px 18px;
-            border: 1px solid #1e40af;
-            border-radius: 9px;
-            text-decoration: none;
-            cursor: pointer;
-            font-size: 13px;
-            font-weight: 600;
-            box-shadow: 0 1px 0 rgba(255, 255, 255, .24) inset, 0 2px 0 #1e40af, 0 5px 12px rgba(30, 64, 175, .18);
-            transition: transform .18s, box-shadow .18s, background .18s;
-        }
-
-        .primary-button:hover {
-            transform: translateY(-1px);
-            background: linear-gradient(180deg, #1d4ed8, #1e40af);
-            box-shadow: 0 1px 0 rgba(255, 255, 255, .28) inset, 0 3px 0 #1e40af, 0 7px 15px rgba(30, 64, 175, .22);
-        }
-
-        .project-table-panel {
-            background: rgba(255, 255, 255, .94);
-            border: 1px solid #c9dcf4;
-            border-radius: 14px;
-            overflow: hidden;
-            box-shadow: 0 1px 0 rgba(255, 255, 255, .95) inset, 0 10px 24px rgba(30, 64, 175, .08);
-            -webkit-backdrop-filter: blur(12px) saturate(130%);
-            backdrop-filter: blur(12px) saturate(130%);
-        }
-
-        .project-table {
-            width: 100%;
-            border-collapse: collapse;
-            min-width: 850px;
-        }
-
-        .project-table th,
-        .project-table td {
-            padding: 15px 13px;
-            text-align: left;
-            border-bottom: 1px solid #e1eaf6;
-            font-size: 13px;
-        }
-
-        .project-table th {
-            background: #dbeafe;
-            color: #173a65;
-            font-weight: 700;
-        }
-
-        .project-table tr:hover td {
-            background: #f2f7ff;
-        }
-
-        .status-badge {
-            display: inline-block;
-            padding: 5px 9px;
-            border-radius: 20px;
-            background: #dbeafe;
-            border: 1px solid #bfdbfe;
-            color: #173a65;
-            font-size: 11px;
-            white-space: nowrap;
-        }
-
-        .action-links {
-            display: flex;
-            gap: 6px;
-            flex-wrap: wrap;
-        }
-
-        .action-links a {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            padding: 6px 9px;
-            border: 1px solid transparent;
-            border-radius: 7px;
-            text-decoration: none;
-            font-size: 12px;
-            font-weight: 600;
-            white-space: nowrap;
-            transition: transform .16s, box-shadow .16s, filter .16s;
-        }
-
-        .action-links a:hover {
-            transform: translateY(-1px);
-            filter: brightness(.97);
-        }
-
-        .action-view {
-            background: linear-gradient(180deg, #fde68a, #facc15);
-            border-color: #eab308 !important;
-            box-shadow: 0 1px 0 rgba(255, 255, 255, .55) inset, 0 2px 5px rgba(161, 98, 7, .16);
-            color: #172b43;
-        }
-
-        .action-edit {
-            background: linear-gradient(180deg, #2563eb, #1d4ed8);
-            border-color: #1e40af !important;
-            box-shadow: 0 1px 0 rgba(255, 255, 255, .25) inset, 0 2px 5px rgba(30, 64, 175, .2);
-            color: #ffffff;
-        }
-
-        .action-delete {
-            background: linear-gradient(180deg, #dc2626, #b91c1c);
-            border-color: #991b1b !important;
-            box-shadow: 0 1px 0 rgba(255, 255, 255, .18) inset, 0 2px 5px rgba(153, 27, 27, .18);
-            color: #ffffff;
-        }
-
-        .empty-projects {
-            text-align: center;
-            padding: 55px 20px;
-            color: #7b8493;
-        }
-
-        .pagination {
-            display: flex;
-            justify-content: center;
-            gap: 8px;
-            padding: 20px;
-        }
-
-        .pagination a,
-        .pagination span {
-            padding: 8px 12px;
-            border: 1px solid #bfd4ef;
-            border-radius: 6px;
-            text-decoration: none;
-            color: #173a65;
-            font-size: 12px;
-        }
-
-        .pagination .current {
-            background: linear-gradient(180deg, #2563eb, #1d4ed8);
-            border-color: #1e40af;
-            color: white;
-        }
-
-        .table-scroll {
-            overflow-x: auto;
-        }
-
-        @media(max-width: 700px) {
-            .project-list-content {
-                padding: 15px;
-            }
-        }
-    </style>
+    <link rel="stylesheet" href="/assets/css/projects-list.css">
+    <link rel="stylesheet" href="/assets/css/project-delete-modal.css?v=1">
 </head>
-
-<body>
+<body class="dashboard-page projects-list-page">
 
 <div class="app-layout">
 
@@ -270,213 +112,240 @@ $adminName = htmlspecialchars(
     <div class="main-wrapper">
 
         <header class="topbar">
-            <div>
-                <div class="page-heading">လုပ်ငန်းများ</div>
-                <div class="page-subtitle">
-                    Building Construction Management System
-                </div>
+            <div class="page-heading">
+                <h1>စီမံကိန်းများ</h1>
+                <p class="page-subtitle">
+                    ဆောက်လုပ်ရေးစီမံကိန်းများ၏ အချက်အလက်များကို စီမံခန့်ခွဲရန်။
+                </p>
             </div>
 
             <div class="admin-profile">
                 <div class="avatar">A</div>
                 <div>
                     <div class="admin-name"><?= $adminName ?></div>
-                    <div class="admin-role">Administrator Account</div>
+                    <div class="admin-role">အုပ်ချုပ်သူ</div>
                 </div>
             </div>
         </header>
 
-        <main class="content project-list-content">
+        <main class="content projects-list-content">
 
-            <div class="project-toolbar">
+            <section class="projects-list-panel">
 
-                <div>
-                    <h2>လုပ်ငန်းစီမံခန့်ခွဲမှု</h2>
-                    <p>
-                        စုစုပေါင်း လုပ်ငန်း <?= $totalProjects ?> ခု
-                    </p>
-                </div>
-
-                <a href="/projects/create.php" class="primary-button">
-                    + ထည့်ရန်
-                </a>
-
-            </div>
-
-            <?php if (isset($_GET['created'])): ?>
-                <div class="form-alert success-alert">
-                    လုပ်ငန်းအသစ်ကို အောင်မြင်စွာ သိမ်းဆည်းပြီးပါပြီ။
-                </div>
-            <?php endif; ?>
-
-            <?php if (isset($_GET['updated'])): ?>
-                <div class="form-alert success-alert">
-                    လုပ်ငန်းအချက်အလက် ပြင်ဆင်ပြီးပါပြီ။
-                </div>
-            <?php endif; ?>
-
-            <?php if (isset($_GET['deleted'])): ?>
-                <div class="form-alert success-alert">
-                    လုပ်ငန်းကို ဖျက်ပြီးပါပြီ။
-                </div>
-            <?php endif; ?>
-
-            <form method="GET" class="project-search">
-                <input
-                    type="search"
-                    name="search"
-                    placeholder="လုပ်ငန်းကုဒ်၊ အမည်၊ အဖွဲ့အစည်း ရှာရန်"
-                    value="<?= projectEscape($search) ?>"
-                >
-
-                <button type="submit" class="primary-button">
-                    ရှာဖွေရန်
-                </button>
-
-                <?php if ($search !== ''): ?>
-                    <a href="/projects/index.php" class="primary-button">
-                        ရှင်းလင်းရန်
-                    </a>
+                <?php if ($deleteError !== ''): ?>
+                    <div class="delete-alert delete-alert-error" role="alert">
+                        <?= projectEscape($deleteError) ?>
+                    </div>
                 <?php endif; ?>
-            </form>
 
-            <br>
+                <?php if ($deleteSuccess !== ''): ?>
+                    <div class="delete-alert delete-alert-success" role="status">
+                        <?= projectEscape($deleteSuccess) ?>
+                    </div>
+                <?php endif; ?>
 
-            <section class="project-table-panel">
-
-                <?php if (!$projects): ?>
-
-                    <div class="empty-projects">
-                        <h3>လုပ်ငန်းအချက်အလက် မရှိသေးပါ</h3>
-                        <p>လုပ်ငန်းအသစ်ထည့်ရန် ခလုတ်ကို နှိပ်ပါ။</p>
+                <div class="projects-list-header">
+                    <div>
+                        <h2>စီမံကိန်းစာရင်း</h2>
+                        <p>မှတ်ပုံတင်ထားသော စီမံကိန်းများအားလုံး</p>
                     </div>
 
-                <?php else: ?>
+                    <div class="project-total">
+                        စုစုပေါင်း
+                        <strong><?= count($projects) ?></strong>
+                    </div>
+                </div>
 
-                    <div class="table-scroll">
+                <form method="GET" action="/projects/index.php" class="project-search-form">
+                    <input
+                        type="search"
+                        name="search"
+                        value="<?= projectEscape($search) ?>"
+                        placeholder="စီမံကိန်းအမည်၊ Code၊ တည်နေရာဖြင့် ရှာဖွေရန်..."
+                    >
 
-                        <table class="project-table">
+                    <button type="submit">ရှာဖွေရန်</button>
 
-                            <thead>
+                    <?php if ($search !== ''): ?>
+                        <a href="/projects/index.php" class="clear-search">ပြန်လည်ရှင်းလင်းရန်</a>
+                    <?php endif; ?>
+                </form>
+
+                <div class="projects-table-wrapper">
+                    <table class="projects-table">
+                        <thead>
+                            <tr>
+                                <th>စဉ်</th>
+                                <th>စီမံကိန်း Code</th>
+                                <th>စီမံကိန်းအမည်</th>
+                                <th>တိုင်းဒေသကြီး / ပြည်နယ်</th>
+                                <th>မြို့နယ်</th>
+                                <th>ဘဏ္ဍာနှစ်</th>
+                                <th>ဦးစီးဌာန</th>
+                                <th>အဆောက်အအုံ</th>
+                                <th>အခြေအနေ</th>
+                                <th>လုပ်ဆောင်ချက်</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            <?php if (empty($projects)): ?>
                                 <tr>
-                                    <th>စဉ်</th>
-                                    <th>လုပ်ငန်းကုဒ်</th>
-                                    <th>လုပ်ငန်းအမည်</th>
-                                    <th>လုပ်ငန်းအမျိုးအစား</th>
-                                    <th>ဘဏ္ဍာနှစ်</th>
-                                    <th>လုပ်ငန်းအခြေအနေ</th>
-                                    <th>Workflow</th>
-                                    <th>ပြီးစီးမှု</th>
-                                    <th>လုပ်ဆောင်ချက်</th>
+                                    <td colspan="10" class="empty-table">
+                                        <?= $search !== ''
+                                            ? 'ရှာဖွေမှုနှင့် ကိုက်ညီသော စီမံကိန်းမရှိပါ။'
+                                            : 'စီမံကိန်းစာရင်း မရှိသေးပါ။' ?>
+                                    </td>
                                 </tr>
-                            </thead>
-
-                            <tbody>
-
-                            <?php foreach ($projects as $index => $project): ?>
-
-                                <tr>
-
-                                    <td><?= $offset + $index + 1 ?></td>
-
-                                    <td>
-                                        <strong>
+                            <?php else: ?>
+                                <?php foreach ($projects as $index => $project): ?>
+                                    <?php
+                                    $status = $project['project_status'] ?? 'planning';
+                                    $statusLabel = $statusLabels[$status] ?? $status;
+                                    ?>
+                                    <tr>
+                                        <td><?= $index + 1 ?></td>
+                                        <td class="project-code">
                                             <?= projectEscape($project['project_code']) ?>
-                                        </strong>
-                                    </td>
-
-                                    <td>
-                                        <?= projectEscape($project['project_name']) ?>
-                                    </td>
-
-                                    <td>
-                                        <?= projectEscape($project['work_category']) ?>
-                                    </td>
-
-                                    <td>
-                                        <?= projectEscape($project['fiscal_year']) ?>
-                                    </td>
-
-                                    <td>
-                                        <span class="status-badge">
-                                            <?= projectEscape(
-                                                $statusLabels[$project['project_status']]
-                                                ?? $project['project_status']
-                                            ) ?>
-                                        </span>
-                                    </td>
-
-                                    <td>
-                                        <span class="status-badge">
-                                            <?= projectEscape(
-                                                $workflowLabels[$project['workflow_status']]
-                                                ?? $project['workflow_status']
-                                            ) ?>
-                                        </span>
-                                    </td>
-
-                                    <td>
-                                        <?= number_format(
-                                            (float)$project['completion_percentage'],
-                                            1
-                                        ) ?>%
-                                    </td>
-
-                                    <td>
-                                        <div class="action-links">
-                                            <a class="action-view" href="/projects/show.php?id=<?= (int)$project['id'] ?>">
-                                                ကြည့်ရန်
-                                            </a>
-
-                                            <a class="action-edit" href="/projects/edit.php?id=<?= (int)$project['id'] ?>">
-                                                ပြင်ရန်
-                                            </a>
-
-                                            <a class="action-delete" href="/projects/delete.php?id=<?= (int)$project['id'] ?>">
+                                        </td>
+                                        <td class="project-name">
+                                            <?= projectEscape($project['project_name']) ?>
+                                        </td>
+                                        <td><?= projectEscape($project['state_region']) ?></td>
+                                        <td><?= projectEscape($project['township']) ?></td>
+                                        <td><?= projectEscape($project['fiscal_year']) ?></td>
+                                        <td><?= projectEscape($project['department_name']) ?></td>
+                                        <td class="building-count">
+                                            <?= (int) ($project['building_count'] ?? 0) ?>
+                                        </td>
+                                        <td>
+                                            <span class="project-status status-<?= projectEscape($status) ?>">
+                                                <?= projectEscape($statusLabel) ?>
+                                            </span>
+                                        </td>
+                                        <td class="project-actions">
+                                            <a href="/projects/show.php?id=<?= (int) $project['id'] ?>" class="btn-view">ကြည့်ရန်</a>
+                                            <a href="/projects/edit.php?id=<?= (int) $project['id'] ?>" class="btn-edit">ပြင်ရန်</a>
+                                            <button
+                                                type="button"
+                                                class="btn-delete project-delete-trigger"
+                                                data-id="<?= (int) $project['id'] ?>"
+                                                data-code="<?= projectEscape($project['project_code'] ?? '') ?>"
+                                                data-name="<?= projectEscape($project['project_name'] ?? '') ?>"
+                                                data-location="<?= projectEscape(trim(
+                                                    (string) ($project['state_region'] ?? '')
+                                                    . ' / '
+                                                    . (string) ($project['township'] ?? ''),
+                                                    ' /'
+                                                )) ?>"
+                                            >
                                                 ဖျက်ရန်
-                                            </a>
-                                        </div>
-                                    </td>
-
-                                </tr>
-
-                            <?php endforeach; ?>
-
-                            </tbody>
-
-                        </table>
-
-                    </div>
-
-                    <div class="pagination">
-
-                        <?php if ($page > 1): ?>
-                            <a href="?search=<?= urlencode($search) ?>&page=<?= $page - 1 ?>">
-                                နောက်သို့
-                            </a>
-                        <?php endif; ?>
-
-                        <span class="current">
-                            <?= $page ?> / <?= $totalPages ?>
-                        </span>
-
-                        <?php if ($page < $totalPages): ?>
-                            <a href="?search=<?= urlencode($search) ?>&page=<?= $page + 1 ?>">
-                                ရှေ့သို့
-                            </a>
-                        <?php endif; ?>
-
-                    </div>
-
-                <?php endif; ?>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
 
             </section>
 
         </main>
-
     </div>
-
 </div>
+
+<div class="project-delete-modal-overlay" id="deleteProjectModal" hidden>
+    <div
+        class="project-delete-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="deleteProjectModalTitle"
+        aria-describedby="deleteProjectModalMessage"
+    >
+        <h2 id="deleteProjectModalTitle">ဖျက်ရန် အတည်ပြုပါ</h2>
+        <p class="project-delete-modal-message" id="deleteProjectModalMessage">
+            ဤစီမံကိန်းကို ဖျက်မှာ သေချာပါသလား။
+        </p>
+
+        <div class="project-delete-details">
+            <p>
+                <strong>စီမံကိန်း Code</strong>
+                <span id="deleteProjectCode">-</span>
+            </p>
+            <p>
+                <strong>စီမံကိန်းအမည်</strong>
+                <span id="deleteProjectName">-</span>
+            </p>
+            <p>
+                <strong>တည်နေရာ</strong>
+                <span id="deleteProjectLocation">-</span>
+            </p>
+        </div>
+
+        <form method="POST" action="/projects/index.php" id="deleteProjectForm">
+            <input type="hidden" name="delete_project_id" id="deleteProjectId" value="">
+            <input type="hidden" name="csrf_token" value="<?= projectEscape($csrfToken) ?>">
+
+            <div class="project-delete-modal-actions">
+                <button type="button" class="project-delete-cancel" id="cancelDeleteProject">
+                    မဖျက်တော့ပါ
+                </button>
+                <button type="submit" class="project-delete-confirm">
+                    စီမံကိန်း ဖျက်ရန်
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const modal = document.getElementById('deleteProjectModal');
+    const cancelButton = document.getElementById('cancelDeleteProject');
+    const deleteButtons = document.querySelectorAll('.project-delete-trigger');
+    const projectId = document.getElementById('deleteProjectId');
+    const projectCode = document.getElementById('deleteProjectCode');
+    const projectName = document.getElementById('deleteProjectName');
+    const projectLocation = document.getElementById('deleteProjectLocation');
+
+    let previousFocus = null;
+
+    function closeModal() {
+        modal.hidden = true;
+
+        if (previousFocus) {
+            previousFocus.focus();
+        }
+    }
+
+    deleteButtons.forEach(function (button) {
+        button.addEventListener('click', function () {
+            previousFocus = document.activeElement;
+            projectId.value = button.dataset.id || '';
+            projectCode.textContent = button.dataset.code || '-';
+            projectName.textContent = button.dataset.name || '-';
+            projectLocation.textContent = button.dataset.location || '-';
+            modal.hidden = false;
+            cancelButton.focus();
+        });
+    });
+
+    cancelButton.addEventListener('click', closeModal);
+
+    modal.addEventListener('click', function (event) {
+        if (event.target === modal) {
+            closeModal();
+        }
+    });
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && !modal.hidden) {
+            closeModal();
+        }
+    });
+});
+</script>
 
 </body>
 </html>
