@@ -252,13 +252,6 @@ $status = (string) ($building['building_status'] ?? '');
                         <?= __t('edit') ?>
                     </a>
 
-                    <a
-                        href="/rooms/index.php?building_id=<?= (int) $building['id'] ?>"
-                        class="building-edit-button"
-                    >
-                        <?= __t('view_rooms') ?>
-                    </a>
-
                 </div>
 
                 <div class="building-details-grid">
@@ -516,12 +509,6 @@ $status = (string) ($building['building_status'] ?? '');
                                                     href="/floors/view.php?building_id=<?= (int) $building['id'] ?>&amp;floor_id=<?= (int) $floor['id'] ?>"
                                                 >
                                                     <?= __t('view_floor') ?>
-                                                </a>
-                                                <a
-                                                    class="floor-view-link"
-                                                    href="/rooms/index.php?building_id=<?= (int) $building['id'] ?>&amp;floor_id=<?= (int) $floor['id'] ?>"
-                                                >
-                                                    <?= __t('view_rooms') ?>
                                                 </a>
                                                 <a
                                                     class="floor-view-link"

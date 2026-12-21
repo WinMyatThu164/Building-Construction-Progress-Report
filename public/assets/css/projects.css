@@ -86,6 +86,32 @@
     gap: 25px 28px;
 }
 
+@media (max-width: 768px) {
+    .project-create-content {
+        padding: 15px;
+    }
+
+    .form-grid,
+    .form-columns {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .project-form-panel form > .form-grid,
+    .form-panel-header,
+    .wizard-actions {
+        padding: 20px;
+    }
+
+    .wizard-actions {
+        flex-wrap: wrap;
+    }
+
+    .wizard-actions button,
+    .btn-cancel {
+        flex: 1 1 180px;
+    }
+}
+
 .form-columns {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

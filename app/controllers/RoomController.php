@@ -137,10 +137,14 @@ class RoomController
         }
 
         $targetFloorId = $this->parsePositiveId($input['floor_id'] ?? null);
-        $input['room_number'] = $targetFloorId === (int) $room['floor_id']
-            ? (string) $room['room_number']
-            : '';
-        $input['room_name'] = (string) ($room['room_name'] ?? '');
+        $submittedRoomNumber = trim((string) ($input['room_number'] ?? ''));
+
+        if (
+            $submittedRoomNumber === ''
+            && $targetFloorId === (int) $room['floor_id']
+        ) {
+            $input['room_number'] = (string) $room['room_number'];
+        }
 
         $data = $this->validateRoom($input, $id);
 

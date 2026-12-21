@@ -27,7 +27,7 @@ $isActive = static function (string $path) use ($currentPath): bool {
         <div>
             <div class="brand-name">BCMS</div>
             <div class="brand-subtitle">
-                BUILDING CONSTRUCTION MANAGEMENT
+                BUILDING CONSTRUCTION PROGRESS REPORT
             </div>
         </div>
     </div>
@@ -92,6 +92,7 @@ $isActive = static function (string $path) use ($currentPath): bool {
             <span class="nav-icon">◷</span>
             <?= htmlspecialchars(__t('progress_history'), ENT_QUOTES, 'UTF-8') ?>
         </a>
+
 
         <a href="/reports/index.php"
            class="nav-link <?= $isActive('/reports/') ? 'active' : '' ?>">

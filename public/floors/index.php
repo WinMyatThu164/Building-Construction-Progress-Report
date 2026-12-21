@@ -45,7 +45,7 @@ function floorListEscape(mixed $value): string
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= floorListEscape(__t('floor_management')) ?> | BCMS</title>
     <link rel="stylesheet" href="/assets/css/dashboard.css">
-    <link rel="stylesheet" href="/assets/css/projects-list.css">
+    <link rel="stylesheet" href="/assets/css/projects-list.css?v=20261215-actions-1">
     <link rel="stylesheet" href="/assets/css/floors.css?v=1">
 </head>
 <body class="dashboard-page projects-list-page floor-page">

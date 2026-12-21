@@ -12,8 +12,8 @@
         : [];
 
     const statusLabels = window.BCMS_STATUS_LABELS || {};
+    const text = window.BCMS_MAP_TEXT || {};
 
-    // Myanmar geographical bounds
     const MYANMAR_BOUNDS = L.latLngBounds(
         [9.75, 92.15],
         [28.55, 101.20]
@@ -24,6 +24,14 @@
         [29.5, 102.2]
     );
 
+    const markerColors = {
+        planning: '#7c3aed',
+        ongoing: '#1688ed',
+        completed: '#13ae78',
+        on_hold: '#ff941f',
+        cancelled: '#ed4545'
+    };
+
     const map = L.map('projectMap', {
         zoomControl: true,
         scrollWheelZoom: true,
@@ -33,25 +41,14 @@
         maxBoundsViscosity: 1.0
     });
 
-    // Clean map without foreign country labels
     L.tileLayer(
         'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
         {
             minZoom: 5,
             maxZoom: 19,
-            attribution:
-                '&copy; OpenStreetMap contributors &copy; CARTO'
+            attribution: '&copy; OpenStreetMap contributors'
         }
     ).addTo(map);
-
-    // Project status colors
-    const markerColors = {
-        planned: '#7c3aed',
-        ongoing: '#1688ed',
-        completed: '#13ae78',
-        on_hold: '#ff941f',
-        cancelled: '#ed4545'
-    };
 
     function escapeHTML(value) {
         return String(value ?? '').replace(/[&<>"']/g, function (character) {
@@ -67,11 +64,16 @@
         });
     }
 
-    // Map layers
+    function displayValue(value) {
+        return value === null || value === undefined || value === ''
+            ? '—'
+            : escapeHTML(value);
+    }
+
     const boundaryGroup = L.featureGroup().addTo(map);
     const markerGroup = L.featureGroup().addTo(map);
+    const markerRecords = [];
 
-    // Reliable Myanmar focus function
     function focusMyanmar() {
         map.stop();
         map.invalidateSize();
@@ -83,17 +85,16 @@
         });
     }
 
-    // Load Myanmar boundary
     fetch('/maps/myanmar-boundary.geojson')
         .then(function (response) {
             if (!response.ok) {
-                throw new Error('Boundary loading failed');
+                throw new Error('Myanmar boundary loading failed');
             }
 
             return response.json();
         })
         .then(function (geojson) {
-            const boundary = L.geoJSON(geojson, {
+            L.geoJSON(geojson, {
                 style: {
                     color: '#2563eb',
                     weight: 4,
@@ -103,11 +104,7 @@
                     lineJoin: 'round'
                 },
                 interactive: false
-            });
-
-            boundary.addTo(boundaryGroup);
-
-            console.log('Myanmar boundary loaded successfully.');
+            }).addTo(boundaryGroup);
 
             focusMyanmar();
         })
@@ -116,8 +113,7 @@
             focusMyanmar();
         });
 
-    // Myanmar country label
-    const countryLabel = L.marker(
+    L.marker(
         [20.5, 96.5],
         {
             interactive: false,
@@ -128,11 +124,8 @@
                 iconAnchor: [75, 15]
             })
         }
-    );
+    ).addTo(map);
 
-    countryLabel.addTo(map);
-
-    // Group projects by their original coordinates
     const projectGroups = new Map();
 
     projects.forEach(function (project) {
@@ -156,7 +149,6 @@
         projectGroups.get(key).push(project);
     });
 
-    // Create project markers with duplicate-coordinate separation
     projectGroups.forEach(function (group) {
         const total = group.length;
 
@@ -179,61 +171,84 @@
                 markerPosition = map.layerPointToLatLng(separatedPoint);
             }
 
-            const status = String(project.project_status || '');
+            const status = String(project.project_status || '').toLowerCase();
             const color = markerColors[status] || '#17243a';
+            const statusLabel = statusLabels[status] || status || '—';
 
-            const statusLabel =
-                statusLabels[status] || status || 'မသတ်မှတ်ရသေးပါ';
-
-            const progress = Number(project.completion_percentage);
-
-            const safeProgress = Number.isFinite(progress)
-                ? Math.min(100, Math.max(0, progress))
+            const progressValue = Number(project.completion_percentage);
+            const progress = Number.isFinite(progressValue)
+                ? Math.min(100, Math.max(0, progressValue))
                 : 0;
+
+            const totalBuildings = Number(project.total_buildings) || 0;
+            const reportedBuildings = Number(project.reported_buildings) || 0;
+
+            const reportDate = project.latest_report_date
+                ? displayValue(project.latest_report_date)
+                : displayValue(text.no_report);
+
+            const buildingStatus = totalBuildings > 0
+                ? reportedBuildings + ' / ' + totalBuildings
+                : displayValue(text.no_buildings);
 
             const popupContent = `
                 <div class="map-popup">
                     <div class="map-popup-code">
-                        ${escapeHTML(project.project_code)}
+                        ${displayValue(project.project_code)}
                     </div>
 
                     <div class="map-popup-name">
-                        ${escapeHTML(project.project_name)}
+                        ${displayValue(project.project_name)}
                     </div>
 
                     <div class="map-popup-detail">
-                        တည်နေရာ - ${escapeHTML(project.location || 'မရှိပါ')}
+                        <strong>${escapeHTML(text.location)}:</strong>
+                        ${displayValue(project.location)}
                     </div>
 
                     <div class="map-popup-detail">
-                        အခြေအနေ - ${escapeHTML(statusLabel)}
+                        <strong>${escapeHTML(text.project_status)}:</strong>
+                        ${escapeHTML(statusLabel)}
                     </div>
 
                     <div class="map-popup-detail">
-                        ပြီးစီးမှု - ${safeProgress}%
+                        <strong>${escapeHTML(text.total_buildings)}:</strong>
+                        ${totalBuildings}
+                    </div>
+
+                    <div class="map-popup-detail">
+                        <strong>${escapeHTML(text.reported_buildings)}:</strong>
+                        ${buildingStatus}
+                    </div>
+
+                    <div class="map-popup-detail">
+                        <strong>${escapeHTML(text.latest_progress)}:</strong>
+                        ${progress.toFixed(2)}%
+                    </div>
+
+                    <div class="map-popup-detail">
+                        <strong>${escapeHTML(text.latest_report_date)}:</strong>
+                        ${reportDate}
                     </div>
 
                     <a
                         class="map-popup-link"
                         href="/projects/show.php?id=${encodeURIComponent(project.id)}"
                     >
-                        အသေးစိတ်ကြည့်ရန်
+                        ${escapeHTML(text.view_details)}
                     </a>
                 </div>
             `;
 
-            const marker = L.circleMarker(
-                markerPosition,
-                {
-                    radius: 12,
-                    color: '#ffffff',
-                    weight: 3,
-                    opacity: 1,
-                    fillColor: color,
-                    fillOpacity: 0.95,
-                    className: 'bcms-project-marker'
-                }
-            );
+            const marker = L.circleMarker(markerPosition, {
+                radius: 12,
+                color: '#ffffff',
+                weight: 3,
+                opacity: 1,
+                fillColor: color,
+                fillOpacity: 0.95,
+                className: 'bcms-project-marker'
+            });
 
             marker.bindPopup(popupContent);
 
@@ -251,7 +266,6 @@
                     weight: 4,
                     fillOpacity: 1
                 });
-
                 this.bringToFront();
             });
 
@@ -263,32 +277,66 @@
                 });
             });
 
+            markerRecords.push({
+                marker: marker,
+                status: status
+            });
+
             marker.addTo(markerGroup);
         });
     });
-    // Myanmar View button
+
+    const statusFilter = document.getElementById('mapStatusFilter');
+
+    if (statusFilter) {
+        statusFilter.addEventListener('change', function () {
+            const selectedStatus = this.value;
+
+            markerGroup.clearLayers();
+
+            markerRecords.forEach(function (record) {
+                if (
+                    selectedStatus === 'all' ||
+                    record.status === selectedStatus
+                ) {
+                    markerGroup.addLayer(record.marker);
+                }
+            });
+        });
+    }
+
     const resetButton = document.getElementById('resetMapView');
 
     if (resetButton) {
-        resetButton.textContent = 'Myanmar View';
-
         resetButton.addEventListener('click', function (event) {
             event.preventDefault();
-            event.stopPropagation();
-
             focusMyanmar();
         });
     }
 
-    window.addEventListener('load', function () {
+    function refreshMapSize() {
+        map.invalidateSize({ pan: false });
         focusMyanmar();
-    });
+    }
 
+    window.addEventListener('load', refreshMapSize);
+
+    let resizeTimer = null;
     window.addEventListener('resize', function () {
-        map.invalidateSize();
+        window.clearTimeout(resizeTimer);
+        resizeTimer = window.setTimeout(refreshMapSize, 120);
     });
 
-    // Initial country view
-    focusMyanmar();
+    if ('ResizeObserver' in window) {
+        const resizeObserver = new ResizeObserver(function () {
+            map.invalidateSize({ pan: false });
+        });
+        resizeObserver.observe(mapElement);
+    }
 
+    requestAnimationFrame(function () {
+        refreshMapSize();
+        setTimeout(refreshMapSize, 150);
+        setTimeout(refreshMapSize, 500);
+    });
 })();

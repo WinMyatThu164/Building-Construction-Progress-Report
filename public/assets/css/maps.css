@@ -130,7 +130,11 @@
 
 .project-map {
     width: 100%;
+    min-width: 0;
     height: 620px;
+    min-height: 420px;
+    display: block;
+    position: relative;
     background: #edf0f3;
     z-index: 1;
 }
@@ -421,4 +425,138 @@
 .maps-reset-button:hover {
     background: #173a63;
     transform: translateY(-1px);
+}
+
+
+/* Map status filter toolbar */
+.maps-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.maps-toolbar label {
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.maps-toolbar select {
+    min-height: 40px;
+    max-width: 220px;
+    padding: 0 12px;
+    color: #17243a;
+    background: #ffffff;
+    border: 1px solid #d7e0eb;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 13px;
+}
+
+.maps-toolbar select:focus {
+    outline: 2px solid rgba(37, 99, 235, 0.2);
+    border-color: #2563eb;
+}
+
+.maps-legend {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px 18px;
+}
+
+.maps-legend > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.legend-dot.planning {
+    background: #7c3aed;
+}
+
+.legend-dot.ongoing {
+    background: #1688ed;
+}
+
+.legend-dot.completed {
+    background: #13ae78;
+}
+
+.legend-dot.on_hold {
+    background: #ff941f;
+}
+
+.legend-dot.cancelled {
+    background: #ed4545;
+}
+
+.map-popup {
+    min-width: 220px;
+    max-width: 290px;
+    color: #334155;
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+.map-popup-code {
+    margin-bottom: 4px;
+    color: #2563eb;
+    font-size: 11px;
+    font-weight: 750;
+}
+
+.map-popup-name {
+    margin-bottom: 9px;
+    color: #17243a;
+    font-size: 14px;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+.map-popup-detail {
+    margin: 5px 0;
+    overflow-wrap: anywhere;
+}
+
+.map-popup-detail strong {
+    color: #334155;
+}
+
+.map-popup-link {
+    display: inline-flex;
+    margin-top: 10px;
+    padding: 7px 12px;
+    color: #ffffff !important;
+    background: #2563eb;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.map-popup-link:hover {
+    background: #1d4ed8;
+}
+
+@media (max-width: 700px) {
+    .maps-toolbar {
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    .maps-toolbar select {
+        flex: 1 1 150px;
+        max-width: none;
+    }
+
+    .maps-toolbar label {
+        width: 100%;
+    }
+
+    .maps-panel-header {
+        align-items: flex-start;
+    }
 }

@@ -114,6 +114,29 @@
     background: #263a58;
 }
 
+.project-add-button {
+    display: inline-flex;
+    min-width: 150px;
+    height: 43px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 16px;
+    border: 1px solid #173a63;
+    border-radius: 7px;
+    background: #173a63;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 650;
+    line-height: 1.5;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.project-add-button:hover {
+    background: #2b5687;
+    border-color: #2b5687;
+}
+
 .clear-search {
     color: #2563eb;
     font-size: 13px;
@@ -173,6 +196,7 @@
 .project-name {
     min-width: 170px;
     font-weight: 700;
+    overflow-wrap: anywhere;
 }
 
 .secondary-text {
@@ -262,7 +286,8 @@
     white-space: nowrap;
 }
 
-.project-actions a {
+.project-actions a,
+.project-actions .btn-delete {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -273,7 +298,53 @@
     font-size: 11px;
     font-weight: 650;
     text-decoration: none;
+    font-family: inherit;
+    cursor: pointer;
     transition: all 0.2s ease;
+}
+
+.building-actions .btn-view,
+.building-actions .btn-edit,
+.building-actions .btn-delete,
+.room-row-actions a,
+.room-row-actions button,
+.floor-room-actions a {
+    display: inline-flex;
+    min-height: 32px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 11px;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 650;
+    line-height: 1.5;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.building-actions .btn-view,
+.room-row-actions a:first-child,
+.floor-room-actions a:first-child {
+    border: 1px solid #bfdbfe;
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+
+.building-actions .btn-edit,
+.room-row-actions a:nth-child(2) {
+    border: 1px solid #2563eb;
+    background: #2563eb;
+    color: #ffffff;
+}
+
+.building-actions .btn-delete,
+.room-row-actions button {
+    border: 1px solid #fecaca;
+    border-color: #173a63;
+    background: #173a63;
+    color: #ffffff;
 }
 
 .btn-view {
@@ -297,15 +368,15 @@
 }
 
 .btn-delete {
-    color: #dc2626;
-    background: #fef2f2;
-    border: 1px solid #fecaca;
+    color: #ffffff;
+    background: #173a63;
+    border: 1px solid #173a63;
 }
 
 .btn-delete:hover {
     color: #ffffff;
-    background: #dc2626;
-    border-color: #dc2626;
+    background: #2b5687;
+    border-color: #2b5687;
 }
 
 @media (max-width: 600px) {
@@ -315,5 +386,11 @@
 
     .project-actions a {
         margin: 3px 2px;
+    }
+
+    .project-search-form .project-add-button,
+    .project-search-form button {
+        flex: 1 1 140px;
+        min-width: 0;
     }
 }

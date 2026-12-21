@@ -164,33 +164,19 @@ function buildingStatusText(string $status): string
     <title><?= buildingEscape(__t('building_page_title')) ?> | BCMS</title>
 
     <link rel="stylesheet" href="/assets/css/dashboard.css">
-    <link rel="stylesheet" href="/assets/css/projects-list.css">
+    <link rel="stylesheet" href="/assets/css/projects-list.css?v=20261215-actions-1">
 
     <style>
         .building-actions {
             display: flex;
             align-items: center;
-            gap: 10px;
+            flex-wrap: wrap;
+            gap: 6px;
             white-space: nowrap;
         }
 
         .building-actions a {
             text-decoration: none;
-        }
-
-        .delete-building-button {
-            border: none;
-            background: #dc3545;
-            color: #fff;
-            padding: 7px 12px;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 13px;
-            transition: background 0.2s ease;
-        }
-
-        .delete-building-button:hover {
-            background: #b02a37;
         }
 
         .building-flash {
@@ -388,6 +374,9 @@ function buildingStatusText(string $status): string
                     <button type="submit">
                         <?= buildingEscape(__t('search')) ?>
                     </button>
+                    <a href="/buildings/create.php" class="project-add-button">
+                        <?= buildingEscape(__t('create_building')) ?>
+                    </a>
 
                     <?php if ($search !== ''): ?>
                         <a
@@ -483,23 +472,23 @@ function buildingStatusText(string $status): string
 
                                         <td>
                                             <div class="building-actions">
-                                                <a href="/buildings/view.php?id=<?= (int) $building['id'] ?>">
+                                                <a class="btn-view" href="/buildings/view.php?id=<?= (int) $building['id'] ?>">
                                                     <?= buildingEscape(__t('view')) ?>
                                                 </a>
 
-                                                <a href="/buildings/edit.php?id=<?= (int) $building['id'] ?>">
-                                                    <?= buildingEscape(__t('edit')) ?>
+                                                <a class="btn-edit" href="/buildings/edit.php?id=<?= (int) $building['id'] ?>">
+                                                    <?= buildingEscape(__t('update')) ?>
                                                 </a>
 
                                                 <button
                                                     type="button"
-                                                    class="delete-building-button"
+                                                    class="btn-delete delete-building-button"
                                                     data-id="<?= (int) $building['id'] ?>"
                                                     data-code="<?= buildingEscape($building['building_code'] ?? '') ?>"
                                                     data-name="<?= buildingEscape($building['building_name'] ?? '') ?>"
                                                     data-project="<?= buildingEscape($projectLabel) ?>"
                                                 >
-                                                    <?= buildingEscape(__t('delete_building')) ?>
+                                                    <?= buildingEscape(__t('delete')) ?>
                                                 </button>
                                             </div>
                                         </td>

@@ -73,7 +73,7 @@ $fields = [
     <title>စီမံကိန်းအသေးစိတ် | BCMS</title>
 
     <link rel="stylesheet" href="/assets/css/dashboard.css">
-    <link rel="stylesheet" href="/assets/css/projects-list.css">
+    <link rel="stylesheet" href="/assets/css/projects-list.css?v=20261215-actions-1">
 
     <style>
         .project-detail-content {
@@ -256,6 +256,14 @@ $fields = [
                         >
                             ပြင်ဆင်ရန်
                         </a>
+
+                        <a
+                            href="/progress-history/index.php?project_id=<?= (int) $projectId ?>"
+                            class="detail-edit"
+                        >
+                            <?= __t('progress_history') ?>
+                        </a>
+
                     </div>
                 </div>
 

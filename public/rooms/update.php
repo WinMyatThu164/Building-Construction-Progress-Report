@@ -27,6 +27,8 @@ if ($id === false || $id <= 0) {
 $formFields = [
     'building_id',
     'floor_id',
+    'room_number',
+    'room_name',
     'room_type',
     'room_area',
     'room_status',

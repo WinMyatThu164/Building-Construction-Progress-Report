@@ -1,5 +1,11 @@
 *.bak*
 *.workflow-backup
+*backup*
+/test-db.php
+/backups/
+/database/backups/
 
 # Google Maps API configuration
 /app/config/google-maps.php
+storage/attachments/
+storage/attachments/

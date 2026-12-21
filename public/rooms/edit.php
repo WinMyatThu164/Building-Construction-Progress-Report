@@ -19,6 +19,8 @@ $floors = $controller->getFloors();
 $formData = [
     'building_id' => (string) ($room['building_id'] ?? ''),
     'floor_id' => (string) ($room['floor_id'] ?? ''),
+    'room_number' => (string) ($room['room_number'] ?? ''),
+    'room_name' => (string) ($room['room_name'] ?? ''),
     'room_type' => (string) ($room['room_type'] ?? 'other'),
     'room_area' => (string) ($room['room_area'] ?? ''),
     'room_status' => (string) ($room['room_status'] ?? 'available'),
@@ -54,7 +56,7 @@ $adminName = roomEscape($_SESSION['admin_name'] ?? 'Admin');
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= roomEscape(__t('edit_room')) ?> | BCMS</title>
     <link rel="stylesheet" href="/assets/css/dashboard.css">
-    <link rel="stylesheet" href="/assets/css/rooms.css?v=1">
+    <link rel="stylesheet" href="/assets/css/rooms.css?v=20261215-actions-1">
     <script src="/assets/js/rooms.js?v=2" defer></script>
 </head>
 <body class="dashboard-page room-page">

@@ -6,6 +6,30 @@ $floorPlaceholder = $selectedBuildingId === ''
 ?>
 <div class="room-form-grid" data-room-form>
     <div class="room-form-field">
+        <label for="room_number"><?= roomEscape(__t('room_number')) ?></label>
+        <input
+            type="text"
+            id="room_number"
+            name="room_number"
+            maxlength="50"
+            value="<?= roomEscape($formData['room_number']) ?>"
+        >
+        <small><?= roomEscape(__t('room_number_auto_hint')) ?></small>
+    </div>
+
+    <div class="room-form-field">
+        <label for="room_name"><?= roomEscape(__t('room_name')) ?></label>
+        <input
+            type="text"
+            id="room_name"
+            name="room_name"
+            maxlength="150"
+            value="<?= roomEscape($formData['room_name']) ?>"
+        >
+        <small><?= roomEscape(__t('room_name_optional_help')) ?></small>
+    </div>
+
+    <div class="room-form-field">
         <label for="building_id">
             <?= roomEscape(__t('buildings')) ?><span>*</span>
         </label>

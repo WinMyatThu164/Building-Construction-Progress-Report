@@ -18,6 +18,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 $formFields = [
     'building_id',
     'floor_id',
+    'room_number',
+    'room_name',
     'room_type',
     'room_area',
     'room_status',

@@ -67,8 +67,8 @@ $adminName = roomEscape($_SESSION['admin_name'] ?? 'Admin');
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= roomEscape(__t('room_management')) ?> | BCMS</title>
     <link rel="stylesheet" href="/assets/css/dashboard.css">
-    <link rel="stylesheet" href="/assets/css/projects-list.css">
-    <link rel="stylesheet" href="/assets/css/rooms.css?v=1">
+    <link rel="stylesheet" href="/assets/css/projects-list.css?v=20261215-actions-1">
+    <link rel="stylesheet" href="/assets/css/rooms.css?v=20261215-actions-1">
     <script src="/assets/js/rooms.js?v=2" defer></script>
 </head>
 <body class="dashboard-page projects-list-page room-page">
@@ -227,15 +227,15 @@ $adminName = roomEscape($_SESSION['admin_name'] ?? 'Admin');
                                         </td>
                                         <td>
                                             <div class="room-row-actions">
-                                                <a href="/rooms/view.php?id=<?= (int) $room['id'] ?>">
+                                                <a class="btn-view" href="/rooms/view.php?id=<?= (int) $room['id'] ?>">
                                                     <?= roomEscape(__t('view_room')) ?>
                                                 </a>
-                                                <a href="/rooms/edit.php?id=<?= (int) $room['id'] ?>">
+                                                <a class="btn-edit" href="/rooms/edit.php?id=<?= (int) $room['id'] ?>">
                                                     <?= roomEscape(__t('edit_room')) ?>
                                                 </a>
                                                 <button
                                                     type="button"
-                                                    class="room-delete-trigger"
+                                                    class="room-delete-trigger btn-delete"
                                                     data-room-id="<?= (int) $room['id'] ?>"
                                                     data-room-label="<?= roomEscape(roomDisplayLabel($room)) ?>"
                                                 >

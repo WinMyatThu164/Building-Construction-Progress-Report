@@ -46,7 +46,8 @@ $editableFields = [
     'state_region',
     'township',
     'latitude',
-    'longitude'
+    'longitude',
+    'project_status'
 ];
 
 $formData = [];
@@ -221,6 +222,19 @@ $csrfToken = csrfToken();
                     </div>
 
                     <div class="form-grid">
+
+                        <div class="form-group">
+                            <label for="project_status">
+                                <?= $language === 'en' ? 'Project Status' : 'စီမံကိန်းအခြေအနေ' ?> <span>*</span>
+                            </label>
+                            <select id="project_status" name="project_status" required>
+                                <option value="planning" <?= $formData['project_status'] === 'planning' ? 'selected' : '' ?>>Planned</option>
+                                <option value="ongoing" <?= $formData['project_status'] === 'ongoing' ? 'selected' : '' ?>>Ongoing</option>
+                                <option value="completed" <?= $formData['project_status'] === 'completed' ? 'selected' : '' ?>>Completed</option>
+                                <option value="on_hold" <?= $formData['project_status'] === 'on_hold' ? 'selected' : '' ?>>On Hold</option>
+                                <option value="cancelled" <?= $formData['project_status'] === 'cancelled' ? 'selected' : '' ?>>Cancelled</option>
+                            </select>
+                        </div>
 
                         <div class="form-group">
                             <label for="project_name">
